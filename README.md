@@ -61,6 +61,12 @@ Cada compilación corre pruebas automáticas de accesibilidad, de que ningún
 control quede sin etiqueta o chico, y de que cada botón haga lo suyo. Si una
 prueba falla, el APK no se publica.
 
+Las pruebas de pantalla corren con Robolectric, que simula Android dentro de la
+propia máquina de compilación, sin necesidad de un emulador: revisan que todo
+control tenga etiqueta y mida al menos 48 dp, que las ventanas también, que la
+app aguante el doble de tamaño de letra, y el recorrido completo de pegar,
+dividir, editar, mover, borrar y copiar.
+
 ## Instalar
 
 Descarga el APK desde la última versión publicada y ábrelo en el teléfono. Hay
@@ -70,13 +76,12 @@ que permitir instalar aplicaciones de origen desconocido.
 
 ```bash
 ./gradlew assembleRelease     # APK de release
-./gradlew testDebugUnitTest   # pruebas de lógica
+./gradlew testDebugUnitTest   # pruebas de lógica y de pantalla (Robolectric)
 ./gradlew lint                # análisis de Android
-./gradlew connectedDebugAndroidTest  # pruebas en emulador
 ```
 
 Las compilaciones automáticas corren en GitHub Actions: primero las pruebas y el
-análisis, después las pruebas en emulador, y solo si todo pasa se publica el APK.
+análisis, después el APK, y solo si todo pasa se publica la versión.
 
 ## Licencia
 

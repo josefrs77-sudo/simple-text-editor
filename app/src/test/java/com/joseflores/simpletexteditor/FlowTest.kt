@@ -11,15 +11,18 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.robolectric.RobolectricTestRunner
 import com.joseflores.simpletexteditor.ui.AppRoot
 import com.joseflores.simpletexteditor.ui.EditorViewModel
 import com.joseflores.simpletexteditor.ui.theme.SimpleTextEditorTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33])
 class FlowTest {
 
     @get:Rule
@@ -126,13 +129,16 @@ class FlowTest {
 
     @Test
     fun copiarTodoGuardaEnElPortapapelesYAvisa() {
-        val clipboard = FakeClipboard("")
+        val texto = "Hola mundo"
+        val clipboard = FakeClipboard(texto)
         start(clipboard)
         rule.onNodeWithText("Pegar").performClick()
+        clipboard.value = ""
         rule.onNodeWithText("Copiar todo").performClick()
         rule.onNodeWithText("Texto copiado").assertExists()
-        rule.onNodeWithText("Se copiaron 0 caracteres al portapapeles.").assertExists()
+        rule.onNodeWithText("Se copiaron ${texto.length} caracteres al portapapeles.").assertExists()
         rule.onNodeWithText("Aceptar").performClick()
+        assertEquals(texto, clipboard.value)
     }
 
     @Test

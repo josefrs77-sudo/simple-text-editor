@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Pruebas unitarias y análisis de Android
+      - name: Pruebas (lógica, accesibilidad y recorridos) y análisis de Android
         run: ./gradlew --no-daemon testDebugUnitTest lint
       - name: Guardar reportes
         if: always()
@@ -67,38 +67,9 @@ jobs:
           name: apk
           path: app/build/outputs/apk/release/*.apk
 
-  emulador:
-    name: Pruebas en emulador
-    needs: pruebas
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Liberar espacio en disco
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc \
-            /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache/CodeQL
-          df -h
-      - name: Pruebas instrumentadas
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: default
-          arch: x86_64
-          disable-animations: true
-          emulator-boot-timeout: 1800
-          emulator-options: >-
-            -no-snapshot -no-window -no-audio -no-boot-anim
-            -gpu swiftshader_indirect -camera-back none -camera-front none
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
-
   publicar:
     name: Publicar APK
-    needs: [ apk, emulador ]
+    needs: [ apk ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
