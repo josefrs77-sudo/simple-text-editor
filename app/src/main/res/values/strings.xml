@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Simple Text Editor</string>
+
+    <!-- Pantalla del texto completo -->
+    <string name="texto_label">Texto</string>
+    <string name="texto_placeholder">Escribe o pega aquí tu texto</string>
+    <string name="contadores">Palabras: %1$d, caracteres: %2$d, líneas: %3$d</string>
+    <string name="pegar">Pegar</string>
+    <string name="copiar_todo">Copiar todo</string>
+    <string name="dividir">Dividir</string>
+    <string name="dividir_por">Dividir por: %1$s</string>
+    <string name="modo_titulo">Dividir por</string>
+    <string name="modo_automatico">Automático</string>
+    <string name="modo_lineas">Líneas</string>
+    <string name="modo_oraciones">Oraciones</string>
+    <string name="modo_parrafos">Párrafos</string>
+    <string name="modo_automatico_descripcion">Automático: por líneas, o por oraciones si el texto no tiene saltos de línea</string>
+
+    <!-- Pantalla de la lista de líneas -->
+    <string name="una_linea">1 línea</string>
+    <string name="lineas_cantidad">%1$d líneas</string>
+    <string name="lista_pista">Mantén presionada una línea para moverla, borrarla o ver sus opciones.</string>
+    <string name="agregar_linea">Agregar línea</string>
+    <string name="volver_al_texto">Volver al texto</string>
+    <string name="linea_n">Línea %1$d</string>
+    <string name="linea_vacia">(línea vacía)</string>
+    <string name="linea_vacia_anuncio">línea vacía</string>
+
+    <!-- Pantalla de editar una línea -->
+    <string name="editar_linea_titulo">Editar línea %1$d</string>
+    <string name="linea_label">Texto de la línea</string>
+
+    <!-- Opciones de una línea -->
+    <string name="opciones_titulo">Línea %1$d</string>
+    <string name="editar">Editar</string>
+    <string name="mover_arriba">Mover arriba</string>
+    <string name="mover_abajo">Mover abajo</string>
+    <string name="mover_principio">Al principio</string>
+    <string name="mover_final">Al final</string>
+    <string name="borrar">Borrar</string>
+
+    <!-- Confirmaciones y avisos -->
+    <string name="borrar_titulo">Borrar línea</string>
+    <string name="borrar_mensaje">¿Seguro que quieres borrar la línea %1$d? Esta acción no se puede deshacer.</string>
+    <string name="eliminar">Eliminar</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="aceptar">Aceptar</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="texto_copiado_titulo">Texto copiado</string>
+    <string name="texto_copiado_mensaje">Se copiaron %1$d caracteres al portapapeles.</string>
+    <string name="portapapeles_vacio_titulo">Portapapeles vacío</string>
+    <string name="portapapeles_vacio_mensaje">No hay texto en el portapapeles para pegar.</string>
+    <string name="no_se_pudo_dividir_titulo">No se pudo dividir</string>
+    <string name="no_se_pudo_dividir_mensaje">No se encontró dónde dividir el texto con ese modo. Prueba con otro modo de división.</string>
+</resources>
