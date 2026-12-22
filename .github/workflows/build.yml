@@ -80,14 +80,17 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.1.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.2.0 (build ${{ github.run_number }})
           body: |
-            Primera versión con el texto completo, la lista de líneas y la
-            edición de cada línea.
+            Versión con los ajustes que pidió José.
 
-            - Pegar, Dividir, Copiar todo y contadores en vivo.
-            - Dividir por líneas, oraciones o párrafos.
-            - Mover, agregar y borrar líneas.
-            - Teclado que solo se abre al tocar el texto.
+            - Deshacer: cubre pegar, editar una línea, mover, borrar y agregar.
+            - Elegir el modo de división ya divide, sin botón aparte.
+            - En la lista de líneas: Aceptar y Cancelar, y Cancelar pregunta
+              antes de descartar los cambios.
+            - Modo de selección para marcar varias líneas y copiarlas.
+            - Una línea que al editarla trae saltos o nuevas oraciones se
+              divide sola en la lista.
+            - El menú de la línea ya no repite "Editar".
           files: apk/*.apk
           make_latest: true

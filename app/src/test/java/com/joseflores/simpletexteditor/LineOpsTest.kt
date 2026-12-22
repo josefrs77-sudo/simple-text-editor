@@ -38,6 +38,22 @@ class LineOpsTest {
     }
 
     @Test
+    fun moverUnaLineaAOtroLugar() {
+        assertEquals(listOf("dos", "tres", "uno"), LineOps.move(lineas, 0, 2))
+        assertEquals(listOf("tres", "uno", "dos"), LineOps.move(lineas, 2, 0))
+        assertEquals(lineas, LineOps.move(lineas, 1, 1))
+        assertEquals(lineas, LineOps.move(lineas, 0, 9))
+    }
+
+    @Test
+    fun reemplazarUnaLineaPorVarias() {
+        assertEquals(
+            listOf("uno", "dos a", "dos b", "tres"),
+            LineOps.replaceWith(lineas, 1, listOf("dos a", "dos b")),
+        )
+    }
+
+    @Test
     fun editarUnaLinea() {
         assertEquals(listOf("uno", "DOS", "tres"), LineOps.update(lineas, 1, "DOS"))
     }

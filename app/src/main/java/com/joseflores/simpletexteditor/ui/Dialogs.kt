@@ -20,12 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.joseflores.simpletexteditor.R
 import com.joseflores.simpletexteditor.model.SplitMode
+
+/** Identifies the surface of a dialog, so tests can tell it from the screen behind. */
+const val DIALOG_TAG = "dialogo"
 
 /** One button of a dialog. */
 data class DialogOption(
@@ -50,7 +54,9 @@ fun OptionsDialog(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(DIALOG_TAG),
         ) {
             Column(
                 modifier = Modifier
@@ -105,7 +111,9 @@ fun SplitModeDialog(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surface,
             tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(DIALOG_TAG),
         ) {
             Column(
                 modifier = Modifier

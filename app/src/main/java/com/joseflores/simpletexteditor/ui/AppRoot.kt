@@ -33,6 +33,7 @@ private sealed interface AppDialog {
     data object SplitModeChooser : AppDialog
     data class LineOptions(val index: Int) : AppDialog
     data class DeleteLine(val index: Int) : AppDialog
+    data object DiscardLines : AppDialog
 }
 
 /** The three screens of the app and the dialogs that go with them. */
@@ -54,6 +55,7 @@ fun AppRoot(
     val splitFailedTitle = stringResource(R.string.no_se_pudo_dividir_titulo)
     val splitFailedMessage = stringResource(R.string.no_se_pudo_dividir_mensaje)
     val copiedTitle = stringResource(R.string.texto_copiado_titulo)
+    val copiedLinesTitle = stringResource(R.string.lineas_copiadas_titulo)
     val acceptLabel = stringResource(R.string.aceptar)
     val cancelLabel = stringResource(R.string.cancelar)
 
@@ -64,13 +66,24 @@ fun AppRoot(
         screen = SCREEN_LINE
     }
 
-    fun backToText() {
+    fun acceptLines() {
         viewModel.joinLines()
         screen = SCREEN_TEXT
     }
 
+    fun cancelLines() {
+        if (viewModel.hasPendingChanges) {
+            dialog = AppDialog.DiscardLines
+        } else {
+            acceptLines()
+        }
+    }
+
     BackHandler(enabled = screen != SCREEN_TEXT) {
-        if (screen == SCREEN_LINES) backToText() else screen = SCREEN_LINES
+        when (screen) {
+            SCREEN_LINES -> cancelLines()
+            else -> screen = SCREEN_LINES
+        }
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -86,19 +99,13 @@ fun AppRoot(
                     modeLabel = splitModeLabel(viewModel.mode),
                     onModeClick = { dialog = AppDialog.SplitModeChooser },
                     stats = TextStatsCalculator.stats(viewModel.text),
+                    canUndo = viewModel.canUndo,
                     onPaste = {
                         val pasted = clipboard.read()
                         if (pasted.isEmpty()) {
                             dialog = AppDialog.Message(emptyClipboardTitle, emptyClipboardMessage)
                         } else {
                             viewModel.appendText(pasted)
-                        }
-                    },
-                    onSplit = {
-                        if (viewModel.split()) {
-                            screen = SCREEN_LINES
-                        } else {
-                            dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
                         }
                     },
                     onCopyAll = {
@@ -111,14 +118,33 @@ fun AppRoot(
                             ),
                         )
                     },
+                    onUndo = { viewModel.undo() },
                 )
 
                 SCREEN_LINES -> LinesScreen(
                     lines = viewModel.lines,
+                    selection = viewModel.selection,
+                    canUndo = viewModel.canUndo,
                     onLineClick = { index -> openLine(index) },
                     onLineLongClick = { index -> dialog = AppDialog.LineOptions(index) },
+                    onToggleLine = { index -> viewModel.toggleSelection(index) },
                     onAddLine = { openLine(viewModel.addLine()) },
-                    onBackToText = { backToText() },
+                    onUndo = {
+                        viewModel.undo()
+                        if (viewModel.lines.isEmpty()) screen = SCREEN_TEXT
+                    },
+                    onCopySelected = {
+                        val marked = viewModel.selectedCount()
+                        clipboard.write(viewModel.selectedText())
+                        viewModel.clearSelection()
+                        dialog = AppDialog.Message(
+                            copiedLinesTitle,
+                            context.getString(R.string.lineas_copiadas_mensaje, marked),
+                        )
+                    },
+                    onEndSelection = { viewModel.clearSelection() },
+                    onAccept = { acceptLines() },
+                    onCancel = { cancelLines() },
                 )
 
                 else -> {
@@ -131,7 +157,7 @@ fun AppRoot(
                                 lineNumber = index + 1,
                                 initialText = viewModel.lines[index],
                                 onAccept = { newText ->
-                                    viewModel.update(index, newText)
+                                    viewModel.updateLine(index, newText)
                                     screen = SCREEN_LINES
                                 },
                                 onCancel = { screen = SCREEN_LINES },
@@ -159,17 +185,36 @@ fun AppRoot(
             current = viewModel.mode,
             onSelect = { mode ->
                 viewModel.chooseMode(mode)
-                dialog = null
+                if (viewModel.split()) {
+                    dialog = null
+                    screen = SCREEN_LINES
+                } else {
+                    dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
+                }
             },
+            onDismiss = { dialog = null },
+        )
+
+        AppDialog.DiscardLines -> OptionsDialog(
+            title = stringResource(R.string.descartar_titulo),
+            message = stringResource(R.string.descartar_mensaje),
+            options = listOf(
+                DialogOption(stringResource(R.string.seguir_editando)) { dialog = null },
+                DialogOption(stringResource(R.string.descartar), destructive = true) {
+                    dialog = null
+                    viewModel.discardChanges()
+                    screen = SCREEN_TEXT
+                },
+            ),
             onDismiss = { dialog = null },
         )
 
         is AppDialog.LineOptions -> OptionsDialog(
             title = stringResource(R.string.opciones_titulo, current.index + 1),
             options = listOf(
-                DialogOption(stringResource(R.string.editar)) {
+                DialogOption(stringResource(R.string.seleccionar)) {
                     dialog = null
-                    openLine(current.index)
+                    viewModel.startSelection(current.index)
                 },
                 DialogOption(stringResource(R.string.mover_arriba)) {
                     dialog = null

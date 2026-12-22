@@ -8,11 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -29,9 +29,10 @@ fun EditorScreen(
     modeLabel: String,
     onModeClick: () -> Unit,
     stats: TextStats,
+    canUndo: Boolean,
     onPaste: () -> Unit,
-    onSplit: () -> Unit,
     onCopyAll: () -> Unit,
+    onUndo: () -> Unit,
 ) {
     val hasText = text.isNotBlank()
     Column(
@@ -84,20 +85,22 @@ fun EditorScreen(
                     Text(stringResource(R.string.dividir_por, modeLabel))
                 }
                 Button(
-                    onClick = onSplit,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 56.dp),
-                ) {
-                    Text(stringResource(R.string.dividir))
-                }
-                Button(
                     onClick = onCopyAll,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp),
                 ) {
                     Text(stringResource(R.string.copiar_todo))
+                }
+            }
+            if (canUndo) {
+                Button(
+                    onClick = onUndo,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    Text(stringResource(R.string.deshacer))
                 }
             }
         }

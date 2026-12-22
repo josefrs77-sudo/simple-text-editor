@@ -47,6 +47,19 @@ object TextSplitter {
         SplitMode.AUTOMATIC -> byLines(text)
     }
 
+    /**
+     * Divides one line of the list with the mode in use, so an edit that adds a
+     * line break or a new sentence shows up divided right away.
+     */
+    fun splitLine(text: String, mode: SplitMode): List<String> {
+        val parts = when (mode) {
+            SplitMode.LINES, SplitMode.AUTOMATIC -> byLines(text)
+            SplitMode.SENTENCES -> bySentences(text)
+            SplitMode.PARAGRAPHS -> byParagraphs(text)
+        }
+        return parts.ifEmpty { listOf(text) }
+    }
+
     fun byLines(text: String): List<String> =
         TextStatsCalculator.normalizeNewlines(text).split('\n')
 

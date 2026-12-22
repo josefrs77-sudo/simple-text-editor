@@ -7,30 +7,39 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta primera versión (0.1.0)
+## Qué trae esta versión (0.2.0)
 
 **Pantalla del texto completo**
 
 - Un cuadro de edición con todo el texto.
 - **Pegar**: trae lo que tengas en el portapapeles y lo agrega al final.
-- **Dividir**: aparece solo cuando ya hay texto.
+- **Dividir por**: eliges Automático, Líneas, Oraciones o Párrafos y el texto
+  se divide de inmediato. No hay botón aparte de dividir.
 - **Copiar todo**: manda el texto al portapapeles y lo confirma en una ventana.
+- **Deshacer**: aparece cuando hay algo que deshacer.
 - Contadores en vivo de palabras, caracteres y líneas.
-- **Dividir por**: Automático, Líneas, Oraciones o Párrafos.
 
 **Pantalla de la lista de líneas**
 
 - El contador arriba, y cada línea es un deslizamiento.
 - Tocar una línea la abre para editarla.
-- Mantener presionada una línea abre sus opciones: editar, mover arriba, mover
-  abajo, al principio, al final o borrar.
-- **Agregar línea** y **Volver al texto**.
+- Mantener presionada una línea abre sus opciones: seleccionar, mover arriba,
+  mover abajo, al principio, al final o borrar.
+- **Seleccionar** entra al modo de selección: se toca cada línea para marcarla y
+  aparece **Copiar** para mandar las líneas marcadas al portapapeles.
+- **Agregar línea** y **Deshacer**.
+- **Aceptar** guarda y vuelve al texto. **Cancelar** pregunta antes de descartar
+  los cambios; si no hubo cambios, vuelve directo.
 
 **Pantalla de editar una línea**
 
 - Solo esa línea, con **Aceptar** y **Cancelar** abajo, uno al lado del otro.
 - El teclado no se abre solo: se abre cuando tocas el cuadro de texto.
 - Si dejas la línea vacía y aceptas, la línea se borra.
+- Si al editar la línea le agregas saltos de línea, oraciones o párrafos, la
+  línea se parte ahí mismo en la lista, sin salir de la ventana.
+
+**Deshacer** cubre pegar, editar una línea, mover, borrar y agregar.
 
 ## Cómo divide el texto
 
@@ -41,6 +50,10 @@ recorrer todo el texto a oído para llegar a un pedazo.
   suspensivos termina una oración, respetando abreviaturas (Dr., Sr., etc.,
   núm.), iniciales y decimales.
 - **Párrafos**: las líneas en blanco separan un párrafo de otro.
+
+Al editar una línea, el mismo modo decide si se parte: en Líneas solo parte con
+saltos de línea, en Oraciones parte con puntos, signos o puntos suspensivos, y
+en Párrafos parte con líneas en blanco.
 
 Al volver al texto completo, las líneas se juntan otra vez con el separador del
 modo que se usó: salto de línea, espacio o línea en blanco.
@@ -82,6 +95,12 @@ que permitir instalar aplicaciones de origen desconocido.
 
 Las compilaciones automáticas corren en GitHub Actions: primero las pruebas y el
 análisis, después el APK, y solo si todo pasa se publica la versión.
+
+## Ideas para después
+
+- Arrastrar una línea para reordenarla. El movimiento de líneas ya pasa todo
+  por una sola función (`LineOps.move`), para poder agregarlo o quitarlo sin
+  dejar rastro.
 
 ## Licencia
 

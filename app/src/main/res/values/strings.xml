@@ -8,7 +8,7 @@
     <string name="contadores">Palabras: %1$d, caracteres: %2$d, líneas: %3$d</string>
     <string name="pegar">Pegar</string>
     <string name="copiar_todo">Copiar todo</string>
-    <string name="dividir">Dividir</string>
+    <string name="deshacer">Deshacer</string>
     <string name="dividir_por">Dividir por: %1$s</string>
     <string name="modo_titulo">Dividir por</string>
     <string name="modo_automatico">Automático</string>
@@ -20,12 +20,18 @@
     <!-- Pantalla de la lista de líneas -->
     <string name="una_linea">1 línea</string>
     <string name="lineas_cantidad">%1$d líneas</string>
-    <string name="lista_pista">Mantén presionada una línea para moverla, borrarla o ver sus opciones.</string>
+    <string name="lista_pista">Mantén presionada una línea para moverla, borrarla o seleccionar varias.</string>
+    <string name="seleccion_pista">Toca una línea para marcarla o desmarcarla.</string>
+    <string name="marcadas_de">Marcadas: %1$d de %2$d</string>
     <string name="agregar_linea">Agregar línea</string>
-    <string name="volver_al_texto">Volver al texto</string>
     <string name="linea_n">Línea %1$d</string>
     <string name="linea_vacia">(línea vacía)</string>
     <string name="linea_vacia_anuncio">línea vacía</string>
+    <string name="seleccionada">seleccionada</string>
+    <string name="no_seleccionada">no seleccionada</string>
+    <string name="seleccionar">Seleccionar</string>
+    <string name="terminar_seleccion">Terminar selección</string>
+    <string name="copiar">Copiar</string>
 
     <!-- Pantalla de editar una línea -->
     <string name="editar_linea_titulo">Editar línea %1$d</string>
@@ -33,7 +39,6 @@
 
     <!-- Opciones de una línea -->
     <string name="opciones_titulo">Línea %1$d</string>
-    <string name="editar">Editar</string>
     <string name="mover_arriba">Mover arriba</string>
     <string name="mover_abajo">Mover abajo</string>
     <string name="mover_principio">Al principio</string>
@@ -43,12 +48,17 @@
     <!-- Confirmaciones y avisos -->
     <string name="borrar_titulo">Borrar línea</string>
     <string name="borrar_mensaje">¿Seguro que quieres borrar la línea %1$d? Esta acción no se puede deshacer.</string>
+    <string name="descartar_titulo">Descartar cambios</string>
+    <string name="descartar_mensaje">Si cancelas se perderán los cambios que hiciste en las líneas. ¿Descartarlos?</string>
+    <string name="seguir_editando">Seguir editando</string>
+    <string name="descartar">Descartar</string>
     <string name="eliminar">Eliminar</string>
     <string name="cancelar">Cancelar</string>
     <string name="aceptar">Aceptar</string>
-    <string name="cerrar">Cerrar</string>
     <string name="texto_copiado_titulo">Texto copiado</string>
     <string name="texto_copiado_mensaje">Se copiaron %1$d caracteres al portapapeles.</string>
+    <string name="lineas_copiadas_titulo">Líneas copiadas</string>
+    <string name="lineas_copiadas_mensaje">Se copiaron %1$d líneas al portapapeles.</string>
     <string name="portapapeles_vacio_titulo">Portapapeles vacío</string>
     <string name="portapapeles_vacio_mensaje">No hay texto en el portapapeles para pegar.</string>
     <string name="no_se_pudo_dividir_titulo">No se pudo dividir</string>
