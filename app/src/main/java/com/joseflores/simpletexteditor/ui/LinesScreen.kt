@@ -32,13 +32,18 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.joseflores.simpletexteditor.R
 
-/** The divided text: one swipe per line, with a mode to mark several lines. */
+/** The divided text: one swipe per line, in pages, with a mode to mark lines. */
 @Composable
 fun LinesScreen(
     lines: List<String>,
+    pageStart: Int,
+    pageLines: List<String>,
+    page: Int,
+    pageCount: Int,
     selection: Set<Int>?,
     canUndo: Boolean,
     onLineClick: (Int) -> Unit,
@@ -46,6 +51,8 @@ fun LinesScreen(
     onToggleLine: (Int) -> Unit,
     onAddLine: () -> Unit,
     onUndo: () -> Unit,
+    onPreviousPage: () -> Unit,
+    onNextPage: () -> Unit,
     onCopySelected: () -> Unit,
     onEndSelection: () -> Unit,
     onAccept: () -> Unit,
@@ -77,6 +84,34 @@ fun LinesScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(8.dp))
+        if (pageCount > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = onPreviousPage,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.anterior))
+                }
+                Text(
+                    text = stringResource(R.string.pagina_de, page + 1, pageCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = onNextPage,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.siguiente))
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
         if (!selecting) {
             Button(
                 onClick = onAddLine,
@@ -97,15 +132,6 @@ fun LinesScreen(
                     Text(stringResource(R.string.deshacer))
                 }
             }
-        } else if ((selection?.size ?: 0) > 0) {
-            Button(
-                onClick = onCopySelected,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.copiar))
-            }
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn(
@@ -114,7 +140,8 @@ fun LinesScreen(
                 .weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            itemsIndexed(lines) { index, line ->
+            itemsIndexed(pageLines) { offset, line ->
+                val index = pageStart + offset
                 LineRow(
                     index = index,
                     text = line,
@@ -127,13 +154,28 @@ fun LinesScreen(
         }
         Spacer(Modifier.height(8.dp))
         if (selecting) {
-            Button(
-                onClick = onEndSelection,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.terminar_seleccion))
+                if ((selection?.size ?: 0) > 0) {
+                    Button(
+                        onClick = onCopySelected,
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 56.dp),
+                    ) {
+                        Text(stringResource(R.string.copiar))
+                    }
+                }
+                Button(
+                    onClick = onEndSelection,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 56.dp),
+                ) {
+                    Text(stringResource(R.string.terminar_seleccion))
+                }
             }
         } else {
             Row(

@@ -22,6 +22,21 @@ class TextSplitterTest {
     }
 
     @Test
+    fun elModoAutomaticoEligeParrafosPrimero() {
+        assertEquals(SplitMode.PARAGRAPHS, TextSplitter.automaticMode("Uno\ndos\n\nTres"))
+    }
+
+    @Test
+    fun elModoAutomaticoEligeLineasSinLineasEnBlanco() {
+        assertEquals(SplitMode.LINES, TextSplitter.automaticMode("Uno\ndos"))
+    }
+
+    @Test
+    fun elModoAutomaticoEligeOracionesEnUnBloque() {
+        assertEquals(SplitMode.SENTENCES, TextSplitter.automaticMode("Uno. Dos."))
+    }
+
+    @Test
     fun dividePorLineas() {
         val partes = TextSplitter.split("uno\ndos\ntres", SplitMode.LINES)
         assertEquals(listOf("uno", "dos", "tres"), partes)

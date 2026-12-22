@@ -6,15 +6,17 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import org.junit.Assert.assertTrue
@@ -38,7 +40,7 @@ class AccessibilityTest {
     private fun enLaVentana(texto: String) =
         rule.onNode(hasText(texto) and hasAnyAncestor(hasTestTag(DIALOG_TAG)))
 
-    private fun start(clipboard: FakeClipboard = FakeClipboard("Uno. Dos.")) {
+    private fun start(clipboard: FakeClipboard = FakeClipboard("")) {
         rule.setContent {
             SimpleTextEditorTheme {
                 AppRoot(clipboard = clipboard, viewModel = EditorViewModel())
@@ -76,10 +78,9 @@ class AccessibilityTest {
     fun todasLasPantallasTienenControlesEtiquetados() {
         start()
         revisarControles("texto completo vacío")
-        rule.onNodeWithText("Pegar").performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Uno. Dos.")
         revisarControles("texto completo con texto")
-        rule.onNodeWithText("Dividir por: Automático").performClick()
-        rule.onNodeWithText("Automático").performClick()
+        rule.onNodeWithText("Dividir").performClick()
         revisarControles("lista de líneas")
 
         rule.onNodeWithContentDescription("Línea 1: Uno.").performTouchInput { longClick() }
@@ -97,13 +98,12 @@ class AccessibilityTest {
     @Test
     fun lasVentanasTienenControlesEtiquetados() {
         start()
-        rule.onNodeWithText("Pegar").performClick()
-        rule.onNodeWithText("Dividir por: Automático").performClick()
-        revisarControles("ventana de modo de división")
+        rule.onNode(hasSetTextAction()).performTextReplacement("Uno. Dos.")
+        rule.onNodeWithText("Guardar como").performClick()
+        revisarControles("ventana de guardar como")
         enLaVentana("Cancelar").performClick()
 
-        rule.onNodeWithText("Dividir por: Automático").performClick()
-        rule.onNodeWithText("Automático").performClick()
+        rule.onNodeWithText("Dividir").performClick()
         rule.onNodeWithContentDescription("Línea 1: Uno.").performTouchInput { longClick() }
         revisarControles("ventana de opciones de la línea")
         enLaVentana("Cancelar").performClick()
@@ -117,16 +117,15 @@ class AccessibilityTest {
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(density, 2f)) {
                 SimpleTextEditorTheme {
-                    AppRoot(clipboard = FakeClipboard("Uno. Dos."), viewModel = EditorViewModel())
+                    AppRoot(clipboard = FakeClipboard(""), viewModel = EditorViewModel())
                 }
             }
         }
-        rule.onNodeWithText("Pegar").assertIsDisplayed()
-        rule.onNodeWithText("Pegar").performClick()
-        rule.onNodeWithText("Dividir por: Automático").assertIsDisplayed()
+        rule.onNodeWithText("Abrir archivo").assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).performTextReplacement("Uno. Dos.")
+        rule.onNodeWithText("Dividir").assertIsDisplayed()
         rule.onNodeWithText("Copiar todo").assertIsDisplayed()
-        rule.onNodeWithText("Dividir por: Automático").performClick()
-        rule.onNodeWithText("Automático").performClick()
+        rule.onNodeWithText("Dividir").performClick()
         rule.onNodeWithText("Aceptar").assertIsDisplayed()
         rule.onNodeWithText("Cancelar").assertIsDisplayed()
     }

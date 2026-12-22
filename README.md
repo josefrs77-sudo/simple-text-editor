@@ -7,26 +7,31 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.2.0)
+## Qué trae esta versión (0.3.0)
 
 **Pantalla del texto completo**
 
-- Un cuadro de edición con todo el texto.
-- **Pegar**: trae lo que tengas en el portapapeles y lo agrega al final.
-- **Dividir por**: eliges Automático, Líneas, Oraciones o Párrafos y el texto
-  se divide de inmediato. No hay botón aparte de dividir.
+- Un cuadro de edición con todo el texto. Para pegar se usa el pegado de
+  Android o el del lector de pantalla: no hay botón Pegar.
+- **Dividir**: un solo botón. La app decide sola dónde cortar.
+- **Abrir archivo**: abre un archivo de texto del teléfono.
+- **Guardar como**: guarda en texto (.txt) o en Word (.docx), eligiendo carpeta.
+- **Compartir**: manda el texto a otra app.
 - **Copiar todo**: manda el texto al portapapeles y lo confirma en una ventana.
 - **Deshacer**: aparece cuando hay algo que deshacer.
 - Contadores en vivo de palabras, caracteres y líneas.
+- Tope de 2 millones de caracteres, con aviso si se pasa.
 
 **Pantalla de la lista de líneas**
 
 - El contador arriba, y cada línea es un deslizamiento.
+- Si hay más de 100 líneas, la lista se pagina: "Página X de Y" con Anterior y
+  Siguiente. El texto sigue completo; las páginas son solo para recorrerlo.
 - Tocar una línea la abre para editarla.
 - Mantener presionada una línea abre sus opciones: seleccionar, mover arriba,
   mover abajo, al principio, al final o borrar.
-- **Seleccionar** entra al modo de selección: se toca cada línea para marcarla y
-  aparece **Copiar** para mandar las líneas marcadas al portapapeles.
+- **Seleccionar** entra al modo de selección: se toca cada línea para marcarla,
+  y abajo aparecen **Copiar** y **Terminar selección**.
 - **Agregar línea** y **Deshacer**.
 - **Aceptar** guarda y vuelve al texto. **Cancelar** pregunta antes de descartar
   los cambios; si no hubo cambios, vuelve directo.
@@ -35,21 +40,31 @@ recorrer todo el texto a oído para llegar a un pedazo.
 
 - Solo esa línea, con **Aceptar** y **Cancelar** abajo, uno al lado del otro.
 - El teclado no se abre solo: se abre cuando tocas el cuadro de texto.
+- **Cancelar** no toca nada: la línea queda exactamente como estaba.
 - Si dejas la línea vacía y aceptas, la línea se borra.
 - Si al editar la línea le agregas saltos de línea, oraciones o párrafos, la
   línea se parte ahí mismo en la lista, sin salir de la ventana.
 
-**Deshacer** cubre pegar, editar una línea, mover, borrar y agregar.
+**El botón Atrás** nunca sale a la app que estaba detrás: en el modo de
+selección termina la selección, editando una línea vuelve a la lista, y en la
+lista hace lo mismo que Cancelar. Solo en la primera pantalla sale de la app.
+
+**Deshacer** cubre pegar, abrir un archivo, editar una línea, mover, borrar y
+agregar.
 
 ## Cómo divide el texto
 
-- **Automático**: si el texto trae saltos de línea divide por líneas; si no trae
-  ninguno, divide por oraciones.
+- **Automático** (lo único que hace el botón Dividir): párrafos si hay líneas en
+  blanco, líneas si hay saltos de línea, oraciones si el texto viene en un bloque.
 - **Líneas**: cada salto de línea es una línea.
 - **Oraciones**: cada punto, signo de exclamación, de interrogación o puntos
   suspensivos termina una oración, respetando abreviaturas (Dr., Sr., etc.,
   núm.), iniciales y decimales.
 - **Párrafos**: las líneas en blanco separan un párrafo de otro.
+
+El modo lo elige la app: si el texto trae bloques separados por línea en blanco,
+divide por párrafo; si trae saltos de línea, por línea; si viene en un solo
+bloque, por oración.
 
 Al editar una línea, el mismo modo decide si se parte: en Líneas solo parte con
 saltos de línea, en Oraciones parte con puntos, signos o puntos suspensivos, y

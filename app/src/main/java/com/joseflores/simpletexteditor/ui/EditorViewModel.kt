@@ -9,8 +9,8 @@ import com.joseflores.simpletexteditor.model.SplitMode
 import com.joseflores.simpletexteditor.model.TextSplitter
 
 /**
- * Holds the whole text, the divided lines, the chosen split mode, the undo
- * history and the selection of lines.
+ * Holds the whole text, the divided lines, the page of lines being shown, the
+ * undo history and the selection of lines.
  */
 class EditorViewModel : ViewModel() {
 
@@ -20,9 +20,7 @@ class EditorViewModel : ViewModel() {
     var lines by mutableStateOf<List<String>>(emptyList())
         private set
 
-    var mode by mutableStateOf(SplitMode.AUTOMATIC)
-        private set
-
+    /** The mode the last division used, to join the lines and to split edits. */
     var usedMode by mutableStateOf(SplitMode.LINES)
         private set
 
@@ -31,6 +29,9 @@ class EditorViewModel : ViewModel() {
 
     /** Null when no line is being selected. */
     var selection by mutableStateOf<Set<Int>?>(null)
+        private set
+
+    var page by mutableStateOf(0)
         private set
 
     /** The lines as they were when the list was opened, to cancel changes. */
@@ -44,29 +45,41 @@ class EditorViewModel : ViewModel() {
 
     private val history = ArrayDeque<Snapshot>()
 
+    val pageCount: Int
+        get() = if (lines.isEmpty()) 1 else (lines.size + PAGE_SIZE - 1) / PAGE_SIZE
+
+    val pageStart: Int
+        get() = page * PAGE_SIZE
+
+    val pageLines: List<String>
+        get() = lines.drop(pageStart).take(PAGE_SIZE)
+
+    /** Replaces the whole text, for example when a file is opened. */
+    fun replaceText(value: String) {
+        if (value == text) return
+        record()
+        text = value
+        lines = emptyList()
+        selection = null
+        page = 0
+    }
+
     fun writeText(value: String) {
         text = value
     }
 
-    /** Paste: goes to the end and can be undone. */
-    fun appendText(value: String) {
-        if (value.isEmpty()) return
-        record()
-        text = text + value
-    }
+    /** Returns false when the new text would go over the limit. */
+    fun canGrowWith(extra: Int): Boolean = text.length + extra <= MAX_CHARACTERS
 
-    fun chooseMode(value: SplitMode) {
-        mode = value
-    }
-
-    /** Divides the text. Returns false when there is nothing to divide. */
+    /** Divides the text the way the app decides on its own. */
     fun split(): Boolean {
-        val parts = TextSplitter.split(text, mode)
+        usedMode = TextSplitter.automaticMode(text)
+        val parts = TextSplitter.split(text, usedMode)
         if (parts.size < 2) return false
-        usedMode = TextSplitter.effectiveMode(text, mode)
         lines = parts
         enteredLines = parts
         selection = null
+        page = 0
         return true
     }
 
@@ -83,6 +96,7 @@ class EditorViewModel : ViewModel() {
     fun discardChanges() {
         lines = enteredLines
         selection = null
+        page = 0
         joinLines()
     }
 
@@ -93,6 +107,7 @@ class EditorViewModel : ViewModel() {
         usedMode = snapshot.usedMode
         canUndo = history.isNotEmpty()
         selection = null
+        fixPage()
         return true
     }
 
@@ -119,16 +134,27 @@ class EditorViewModel : ViewModel() {
         record()
         if (newText.isEmpty() && previous.isNotEmpty()) {
             lines = LineOps.delete(lines, index)
+            fixPage()
             return
         }
         val parts = TextSplitter.splitLine(newText, usedMode)
         lines = LineOps.replaceWith(lines, index, parts)
+        fixPage()
     }
 
     fun addLine(): Int {
         record()
         lines = LineOps.add(lines)
+        page = pageCount - 1
         return lines.lastIndex
+    }
+
+    fun nextPage() {
+        if (page < pageCount - 1) page += 1
+    }
+
+    fun previousPage() {
+        if (page > 0) page -= 1
     }
 
     fun startSelection(index: Int) {
@@ -157,6 +183,12 @@ class EditorViewModel : ViewModel() {
         record()
         lines = newLines
         selection = null
+        fixPage()
+    }
+
+    private fun fixPage() {
+        if (page > pageCount - 1) page = pageCount - 1
+        if (page < 0) page = 0
     }
 
     private fun record() {
@@ -165,7 +197,9 @@ class EditorViewModel : ViewModel() {
         canUndo = true
     }
 
-    private companion object {
-        const val MAX_HISTORY = 50
+    companion object {
+        const val PAGE_SIZE = 100
+        const val MAX_CHARACTERS = 2_000_000
+        private const val MAX_HISTORY = 50
     }
 }

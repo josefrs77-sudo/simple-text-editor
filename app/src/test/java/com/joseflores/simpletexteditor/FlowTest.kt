@@ -30,10 +30,13 @@ class FlowTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private fun start(clipboard: FakeClipboard) {
+    private lateinit var viewModel: EditorViewModel
+
+    private fun start(clipboard: FakeClipboard = FakeClipboard("")) {
+        viewModel = EditorViewModel()
         rule.setContent {
             SimpleTextEditorTheme {
-                AppRoot(clipboard = clipboard, viewModel = EditorViewModel())
+                AppRoot(clipboard = clipboard, viewModel = viewModel)
             }
         }
     }
@@ -42,38 +45,52 @@ class FlowTest {
     private fun enLaVentana(texto: String) =
         rule.onNode(hasText(texto) and hasAnyAncestor(hasTestTag(DIALOG_TAG)))
 
-    private fun pegar() {
-        rule.onNodeWithText("Pegar").performClick()
+    private fun escribir(texto: String) {
+        rule.onNode(hasSetTextAction()).performTextReplacement(texto)
     }
 
-    private fun dividirCon(modo: String) {
-        rule.onNodeWithText("Dividir por: Automático").performClick()
-        rule.onNodeWithText(modo).performClick()
+    private fun dividir() {
+        rule.onNodeWithText("Dividir").performClick()
     }
 
     @Test
-    fun pegarCuentaYDivideAlElegirModo() {
+    fun yaNoHayBotonPegar() {
+        start()
+        rule.onNodeWithText("Pegar").assertDoesNotExist()
+        rule.onNodeWithText("Abrir archivo").assertExists()
+    }
+
+    @Test
+    fun escribirCuentaYDivide() {
         val texto = "Primera línea\nSegunda línea"
-        start(FakeClipboard(texto))
+        start()
         rule.onNodeWithText("Palabras: 0, caracteres: 0, líneas: 0").assertExists()
         rule.onNodeWithText("Dividir").assertDoesNotExist()
 
-        pegar()
+        escribir(texto)
         rule.onNodeWithText("Palabras: 4, caracteres: ${texto.length}, líneas: 2").assertExists()
-        rule.onNodeWithText("Dividir").assertDoesNotExist()
 
-        dividirCon("Automático")
+        dividir()
         rule.onNodeWithText("2 líneas").assertExists()
         rule.onNodeWithContentDescription("Línea 1: Primera línea").assertExists()
         rule.onNodeWithContentDescription("Línea 2: Segunda línea").assertExists()
     }
 
     @Test
-    fun elegirOracionesDivideDeInmediato() {
-        start(FakeClipboard("Uno. Dos."))
-        pegar()
-        rule.onNodeWithText("Dividir por: Automático").performClick()
-        rule.onNodeWithText("Oraciones").performClick()
+    fun divideSoloPorParrafosCuandoHayLineasEnBlanco() {
+        start()
+        escribir("Uno\ndos\n\nTres")
+        dividir()
+        rule.onNodeWithText("2 líneas").assertExists()
+        rule.onNodeWithContentDescription("Línea 1: Uno\ndos").assertExists()
+        rule.onNodeWithContentDescription("Línea 2: Tres").assertExists()
+    }
+
+    @Test
+    fun divideSoloPorOracionesCuandoVieneEnUnBloque() {
+        start()
+        escribir("Uno. Dos.")
+        dividir()
         rule.onNodeWithText("2 líneas").assertExists()
         rule.onNodeWithContentDescription("Línea 1: Uno.").assertExists()
         rule.onNodeWithContentDescription("Línea 2: Dos.").assertExists()
@@ -81,9 +98,9 @@ class FlowTest {
 
     @Test
     fun editarUnaLineaNoAbreElTecladoSolo() {
-        start(FakeClipboard("Primera línea\nSegunda línea"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Primera línea\nSegunda línea")
+        dividir()
 
         rule.onNodeWithContentDescription("Línea 1: Primera línea").performClick()
         rule.onNode(hasSetTextAction()).assertExists()
@@ -95,22 +112,23 @@ class FlowTest {
     }
 
     @Test
-    fun cancelarNoCambiaLaLinea() {
-        start(FakeClipboard("Primera línea\nSegunda línea"))
-        pegar()
-        dividirCon("Automático")
+    fun cancelarDejaLaLineaComoEstaba() {
+        start()
+        escribir("Primera línea\nSegunda línea")
+        dividir()
 
         rule.onNodeWithContentDescription("Línea 1: Primera línea").performClick()
-        rule.onNode(hasSetTextAction()).performTextReplacement("No debe quedar")
+        rule.onNode(hasSetTextAction()).performTextReplacement("")
         rule.onNodeWithText("Cancelar").performClick()
         rule.onNodeWithContentDescription("Línea 1: Primera línea").assertExists()
+        rule.onNodeWithText("2 líneas").assertExists()
     }
 
     @Test
     fun unaLineaEditadaConSaltoSeDivideSola() {
-        start(FakeClipboard("Primera\nSegunda"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Primera\nSegunda")
+        dividir()
         rule.onNodeWithText("2 líneas").assertExists()
 
         rule.onNodeWithContentDescription("Línea 1: Primera").performClick()
@@ -124,37 +142,10 @@ class FlowTest {
     }
 
     @Test
-    fun unaLineaEditadaConOracionSeDivideSola() {
-        start(FakeClipboard("Uno. Dos."))
-        pegar()
-        dividirCon("Oraciones")
-        rule.onNodeWithText("2 líneas").assertExists()
-
-        rule.onNodeWithContentDescription("Línea 1: Uno.").performClick()
-        rule.onNode(hasSetTextAction()).performTextReplacement("Uno. Uno y medio.")
-        rule.onNodeWithText("Aceptar").performClick()
-
-        rule.onNodeWithText("3 líneas").assertExists()
-        rule.onNodeWithContentDescription("Línea 1: Uno.").assertExists()
-        rule.onNodeWithContentDescription("Línea 2: Uno y medio.").assertExists()
-        rule.onNodeWithContentDescription("Línea 3: Dos.").assertExists()
-    }
-
-    @Test
-    fun deshacerCubreElPegado() {
-        start(FakeClipboard("Hola"))
-        pegar()
-        pegar()
-        rule.onNodeWithText("Palabras: 1, caracteres: 8, líneas: 1").assertExists()
-        rule.onNodeWithText("Deshacer").performClick()
-        rule.onNodeWithText("Palabras: 1, caracteres: 4, líneas: 1").assertExists()
-    }
-
-    @Test
     fun deshacerCubreEditarMoverBorrarYAgregar() {
-        start(FakeClipboard("Uno\nDos"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Uno\nDos")
+        dividir()
 
         rule.onNodeWithContentDescription("Línea 1: Uno").performClick()
         rule.onNode(hasSetTextAction()).performTextReplacement("Uno cambiado")
@@ -184,30 +175,27 @@ class FlowTest {
     }
 
     @Test
-    fun elMenuDeLaLineaYaNoTraeEditar() {
-        start(FakeClipboard("Uno\nDos"))
-        pegar()
-        dividirCon("Automático")
-        rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
-        rule.onNodeWithText("Editar").assertDoesNotExist()
-        rule.onNodeWithText("Seleccionar").assertExists()
-        enLaVentana("Cancelar").performClick()
+    fun deshacerCubreAbrirUnArchivo() {
+        start()
+        viewModel.replaceText("lo que trajo el archivo")
+        rule.onNodeWithText("Deshacer").performClick()
+        rule.onNodeWithText("Palabras: 0, caracteres: 0, líneas: 0").assertExists()
     }
 
     @Test
     fun aceptarVuelveAlTexto() {
-        start(FakeClipboard("Uno\nDos"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Uno\nDos")
+        dividir()
         rule.onNodeWithText("Aceptar").performClick()
         rule.onNodeWithText("Palabras: 2, caracteres: 7, líneas: 2").assertExists()
     }
 
     @Test
     fun cancelarSinCambiosNoPregunta() {
-        start(FakeClipboard("Uno\nDos"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Uno\nDos")
+        dividir()
         rule.onNodeWithText("Cancelar").performClick()
         rule.onNodeWithText("Descartar cambios").assertDoesNotExist()
         rule.onNodeWithText("Palabras: 2, caracteres: 7, líneas: 2").assertExists()
@@ -215,9 +203,9 @@ class FlowTest {
 
     @Test
     fun cancelarConCambiosPreguntaYDescarta() {
-        start(FakeClipboard("Uno\nDos"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Uno\nDos")
+        dividir()
 
         rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
         rule.onNodeWithText("Mover abajo").performClick()
@@ -228,16 +216,16 @@ class FlowTest {
         enLaVentana("Descartar").performClick()
         rule.onNodeWithText("Palabras: 2, caracteres: 7, líneas: 2").assertExists()
 
-        dividirCon("Automático")
+        dividir()
         rule.onNodeWithContentDescription("Línea 1: Uno").assertExists()
     }
 
     @Test
     fun seleccionarVariasLineasYCopiarlas() {
-        val clipboard = FakeClipboard("Uno\nDos\nTres")
+        val clipboard = FakeClipboard("")
         start(clipboard)
-        pegar()
-        dividirCon("Automático")
+        escribir("Uno\nDos\nTres")
+        dividir()
 
         rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
         rule.onNodeWithText("Seleccionar").performClick()
@@ -256,21 +244,11 @@ class FlowTest {
     }
 
     @Test
-    fun portapapelesVacioAvisaEnUnaVentana() {
-        start(FakeClipboard(""))
-        rule.onNodeWithText("Pegar").performClick()
-        rule.onNodeWithText("Portapapeles vacío").assertExists()
-        enLaVentana("Aceptar").performClick()
-        rule.onNodeWithText("Portapapeles vacío").assertDoesNotExist()
-    }
-
-    @Test
     fun copiarTodoGuardaEnElPortapapelesYAvisa() {
         val texto = "Hola mundo"
-        val clipboard = FakeClipboard(texto)
+        val clipboard = FakeClipboard("")
         start(clipboard)
-        pegar()
-        clipboard.value = ""
+        escribir(texto)
         rule.onNodeWithText("Copiar todo").performClick()
         rule.onNodeWithText("Texto copiado").assertExists()
         rule.onNodeWithText("Se copiaron ${texto.length} caracteres al portapapeles.").assertExists()
@@ -279,12 +257,50 @@ class FlowTest {
     }
 
     @Test
+    fun guardarComoOfreceTextoYWord() {
+        start()
+        escribir("Hola")
+        rule.onNodeWithText("Guardar como").performClick()
+        rule.onNodeWithText("Texto (.txt)").assertExists()
+        rule.onNodeWithText("Word (.docx)").assertExists()
+        enLaVentana("Cancelar").performClick()
+        rule.onNodeWithText("Word (.docx)").assertDoesNotExist()
+    }
+
+    @Test
     fun agregarUnaLineaAbreElEditor() {
-        start(FakeClipboard("Primera línea\nSegunda línea"))
-        pegar()
-        dividirCon("Automático")
+        start()
+        escribir("Primera línea\nSegunda línea")
+        dividir()
         rule.onNodeWithText("Agregar línea").performClick()
         rule.onNodeWithText("Editar línea 3").assertExists()
         rule.onNode(hasSetTextAction()).assertExists()
+    }
+
+    @Test
+    fun laListaLargaSePagina() {
+        start()
+        escribir((1..250).joinToString("\n") { "linea $it" })
+        dividir()
+        rule.onNodeWithText("250 líneas").assertExists()
+        rule.onNodeWithText("Página 1 de 3").assertExists()
+        rule.onNodeWithContentDescription("Línea 1: linea 1").assertExists()
+
+        rule.onNodeWithText("Siguiente").performClick()
+        rule.onNodeWithText("Página 2 de 3").assertExists()
+        rule.onNodeWithContentDescription("Línea 101: linea 101").assertExists()
+
+        rule.onNodeWithText("Anterior").performClick()
+        rule.onNodeWithText("Página 1 de 3").assertExists()
+        rule.onNodeWithContentDescription("Línea 1: linea 1").assertExists()
+    }
+
+    @Test
+    fun unaListaCortaNoMuestraPaginas() {
+        start()
+        escribir("Uno\nDos")
+        dividir()
+        rule.onNodeWithText("Página 1 de 1").assertDoesNotExist()
+        rule.onNodeWithText("Siguiente").assertDoesNotExist()
     }
 }

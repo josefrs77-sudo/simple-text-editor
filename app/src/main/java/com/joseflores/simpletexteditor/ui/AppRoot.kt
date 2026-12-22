@@ -1,6 +1,11 @@
 package com.joseflores.simpletexteditor.ui
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -22,15 +27,19 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.joseflores.simpletexteditor.R
+import com.joseflores.simpletexteditor.model.DocxWriter
 import com.joseflores.simpletexteditor.model.TextStatsCalculator
 
 private const val SCREEN_TEXT = 0
 private const val SCREEN_LINES = 1
 private const val SCREEN_LINE = 2
 
+private const val DOCX_MIME =
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 private sealed interface AppDialog {
     data class Message(val title: String, val message: String) : AppDialog
-    data object SplitModeChooser : AppDialog
+    data object SaveFormat : AppDialog
     data class LineOptions(val index: Int) : AppDialog
     data class DeleteLine(val index: Int) : AppDialog
     data object DiscardLines : AppDialog
@@ -50,12 +59,16 @@ fun AppRoot(
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
 
-    val emptyClipboardTitle = stringResource(R.string.portapapeles_vacio_titulo)
-    val emptyClipboardMessage = stringResource(R.string.portapapeles_vacio_mensaje)
     val splitFailedTitle = stringResource(R.string.no_se_pudo_dividir_titulo)
     val splitFailedMessage = stringResource(R.string.no_se_pudo_dividir_mensaje)
     val copiedTitle = stringResource(R.string.texto_copiado_titulo)
     val copiedLinesTitle = stringResource(R.string.lineas_copiadas_titulo)
+    val limitTitle = stringResource(R.string.limite_titulo)
+    val limitMessage = stringResource(R.string.limite_mensaje)
+    val openFailedTitle = stringResource(R.string.error_abrir_titulo)
+    val openFailedMessage = stringResource(R.string.error_abrir_mensaje)
+    val saveFailedTitle = stringResource(R.string.error_guardar_titulo)
+    val saveFailedMessage = stringResource(R.string.error_guardar_mensaje)
     val acceptLabel = stringResource(R.string.aceptar)
     val cancelLabel = stringResource(R.string.cancelar)
 
@@ -79,9 +92,46 @@ fun AppRoot(
         }
     }
 
-    BackHandler(enabled = screen != SCREEN_TEXT) {
-        when (screen) {
-            SCREEN_LINES -> cancelLines()
+    fun showLimit() {
+        dialog = AppDialog.Message(limitTitle, limitMessage)
+    }
+
+    val openLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val content = readText(context, uri)
+            when {
+                content == null -> dialog = AppDialog.Message(openFailedTitle, openFailedMessage)
+                content.length > EditorViewModel.MAX_CHARACTERS -> showLimit()
+                else -> viewModel.replaceText(content)
+            }
+        }
+    }
+
+    val saveTxtLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val ok = writeBytes(context, uri, viewModel.text.toByteArray(Charsets.UTF_8))
+            if (!ok) dialog = AppDialog.Message(saveFailedTitle, saveFailedMessage)
+        }
+    }
+
+    val saveDocxLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(DOCX_MIME),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val docx = DocxWriter.build(viewModel.text.split('\n'))
+            val ok = writeBytes(context, uri, docx)
+            if (!ok) dialog = AppDialog.Message(saveFailedTitle, saveFailedMessage)
+        }
+    }
+
+    BackHandler(enabled = screen != SCREEN_TEXT || viewModel.selection != null) {
+        when {
+            viewModel.selection != null -> viewModel.clearSelection()
+            screen == SCREEN_LINES -> cancelLines()
             else -> screen = SCREEN_LINES
         }
     }
@@ -95,17 +145,20 @@ fun AppRoot(
             when (screen) {
                 SCREEN_TEXT -> EditorScreen(
                     text = viewModel.text,
-                    onTextChange = viewModel::writeText,
-                    modeLabel = splitModeLabel(viewModel.mode),
-                    onModeClick = { dialog = AppDialog.SplitModeChooser },
+                    onTextChange = { newText ->
+                        if (newText.length > EditorViewModel.MAX_CHARACTERS) {
+                            showLimit()
+                        } else {
+                            viewModel.writeText(newText)
+                        }
+                    },
                     stats = TextStatsCalculator.stats(viewModel.text),
                     canUndo = viewModel.canUndo,
-                    onPaste = {
-                        val pasted = clipboard.read()
-                        if (pasted.isEmpty()) {
-                            dialog = AppDialog.Message(emptyClipboardTitle, emptyClipboardMessage)
+                    onDivide = {
+                        if (viewModel.split()) {
+                            screen = SCREEN_LINES
                         } else {
-                            viewModel.appendText(pasted)
+                            dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
                         }
                     },
                     onCopyAll = {
@@ -118,11 +171,26 @@ fun AppRoot(
                             ),
                         )
                     },
+                    onShare = {
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, viewModel.text)
+                        }
+                        context.startActivity(
+                            Intent.createChooser(intent, context.getString(R.string.compartir)),
+                        )
+                    },
+                    onSaveAs = { dialog = AppDialog.SaveFormat },
+                    onOpenFile = { openLauncher.launch(arrayOf("text/plain")) },
                     onUndo = { viewModel.undo() },
                 )
 
                 SCREEN_LINES -> LinesScreen(
                     lines = viewModel.lines,
+                    pageStart = viewModel.pageStart,
+                    pageLines = viewModel.pageLines,
+                    page = viewModel.page,
+                    pageCount = viewModel.pageCount,
                     selection = viewModel.selection,
                     canUndo = viewModel.canUndo,
                     onLineClick = { index -> openLine(index) },
@@ -133,6 +201,8 @@ fun AppRoot(
                         viewModel.undo()
                         if (viewModel.lines.isEmpty()) screen = SCREEN_TEXT
                     },
+                    onPreviousPage = { viewModel.previousPage() },
+                    onNextPage = { viewModel.nextPage() },
                     onCopySelected = {
                         val marked = viewModel.selectedCount()
                         clipboard.write(viewModel.selectedText())
@@ -181,17 +251,19 @@ fun AppRoot(
             onDismiss = { dialog = null },
         )
 
-        AppDialog.SplitModeChooser -> SplitModeDialog(
-            current = viewModel.mode,
-            onSelect = { mode ->
-                viewModel.chooseMode(mode)
-                if (viewModel.split()) {
+        AppDialog.SaveFormat -> OptionsDialog(
+            title = stringResource(R.string.guardar_como),
+            options = listOf(
+                DialogOption(stringResource(R.string.formato_txt)) {
                     dialog = null
-                    screen = SCREEN_LINES
-                } else {
-                    dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
-                }
-            },
+                    saveTxtLauncher.launch("texto.txt")
+                },
+                DialogOption(stringResource(R.string.formato_docx)) {
+                    dialog = null
+                    saveDocxLauncher.launch("texto.docx")
+                },
+                DialogOption(cancelLabel) { dialog = null },
+            ),
             onDismiss = { dialog = null },
         )
 
@@ -254,3 +326,16 @@ fun AppRoot(
         )
     }
 }
+
+private fun readText(context: Context, uri: Uri): String? = runCatching {
+    context.contentResolver.openInputStream(uri)?.use { stream ->
+        stream.readBytes().toString(Charsets.UTF_8)
+    }
+}.getOrNull()
+
+private fun writeBytes(context: Context, uri: Uri, bytes: ByteArray): Boolean = runCatching {
+    context.contentResolver.openOutputStream(uri)?.use { stream ->
+        stream.write(bytes)
+        stream.flush()
+    } != null
+}.getOrDefault(false)

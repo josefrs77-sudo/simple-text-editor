@@ -25,6 +25,18 @@ object TextSplitter {
 
     private val INNER_SPACES = Regex("[ \\t\\u00A0]+")
 
+    /**
+     * The mode the app picks on its own when the user presses Divide:
+     * paragraphs when the text has blocks separated by blank lines, lines when
+     * it has line breaks, sentences when it comes as a single block.
+     */
+    fun automaticMode(text: String): SplitMode {
+        val normalized = TextStatsCalculator.normalizeNewlines(text)
+        if (byParagraphs(normalized).size > 1) return SplitMode.PARAGRAPHS
+        if (normalized.contains('\n')) return SplitMode.LINES
+        return SplitMode.SENTENCES
+    }
+
     /** Which mode actually applies to this text. */
     fun effectiveMode(text: String, mode: SplitMode): SplitMode = when (mode) {
         SplitMode.AUTOMATIC ->

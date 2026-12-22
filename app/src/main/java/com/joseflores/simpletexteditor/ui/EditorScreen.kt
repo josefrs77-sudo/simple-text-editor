@@ -26,12 +26,13 @@ import com.joseflores.simpletexteditor.model.TextStats
 fun EditorScreen(
     text: String,
     onTextChange: (String) -> Unit,
-    modeLabel: String,
-    onModeClick: () -> Unit,
     stats: TextStats,
     canUndo: Boolean,
-    onPaste: () -> Unit,
+    onDivide: () -> Unit,
     onCopyAll: () -> Unit,
+    onShare: () -> Unit,
+    onSaveAs: () -> Unit,
+    onOpenFile: () -> Unit,
     onUndo: () -> Unit,
 ) {
     val hasText = text.isNotBlank()
@@ -67,22 +68,14 @@ fun EditorScreen(
             modifier = Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(
-                onClick = onPaste,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp),
-            ) {
-                Text(stringResource(R.string.pegar))
-            }
             if (hasText) {
                 Button(
-                    onClick = onModeClick,
+                    onClick = onDivide,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 56.dp),
                 ) {
-                    Text(stringResource(R.string.dividir_por, modeLabel))
+                    Text(stringResource(R.string.dividir))
                 }
                 Button(
                     onClick = onCopyAll,
@@ -92,6 +85,30 @@ fun EditorScreen(
                 ) {
                     Text(stringResource(R.string.copiar_todo))
                 }
+                Button(
+                    onClick = onShare,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    Text(stringResource(R.string.compartir))
+                }
+                Button(
+                    onClick = onSaveAs,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp),
+                ) {
+                    Text(stringResource(R.string.guardar_como))
+                }
+            }
+            Button(
+                onClick = onOpenFile,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.abrir_archivo))
             }
             if (canUndo) {
                 Button(

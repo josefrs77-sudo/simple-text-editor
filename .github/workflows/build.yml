@@ -80,17 +80,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.2.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.3.0 (build ${{ github.run_number }})
           body: |
-            Versión con los ajustes que pidió José.
+            Versión con los cambios que pidió José.
 
-            - Deshacer: cubre pegar, editar una línea, mover, borrar y agregar.
-            - Elegir el modo de división ya divide, sin botón aparte.
-            - En la lista de líneas: Aceptar y Cancelar, y Cancelar pregunta
-              antes de descartar los cambios.
-            - Modo de selección para marcar varias líneas y copiarlas.
-            - Una línea que al editarla trae saltos o nuevas oraciones se
-              divide sola en la lista.
-            - El menú de la línea ya no repite "Editar".
+            - Un solo botón Dividir: la app decide si corta por línea, por
+              oración o por párrafo.
+            - Sin botón Pegar: se usa el pegado de Android o del lector.
+            - Abrir archivo y Guardar como, en texto (.txt) y en Word (.docx).
+            - Compartir el texto con otra app.
+            - Listas largas en páginas de 100 líneas, con anterior y siguiente.
+            - Atrás ya no sale a la app de atrás: en selección termina la
+              selección, editando una línea vuelve a la lista y en la lista
+              hace lo mismo que Cancelar.
+            - Copiar quedó abajo, junto a Terminar selección.
+            - Cancelar al editar una línea ya no toca la línea.
+            - Tope de 2 millones de caracteres, con aviso.
           files: apk/*.apk
           make_latest: true

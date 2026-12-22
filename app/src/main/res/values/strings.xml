@@ -4,18 +4,16 @@
 
     <!-- Pantalla del texto completo -->
     <string name="texto_label">Texto</string>
-    <string name="texto_placeholder">Escribe o pega aquí tu texto</string>
+    <string name="texto_placeholder">Escribe, pega o abre un archivo de texto</string>
     <string name="contadores">Palabras: %1$d, caracteres: %2$d, líneas: %3$d</string>
-    <string name="pegar">Pegar</string>
+    <string name="dividir">Dividir</string>
     <string name="copiar_todo">Copiar todo</string>
+    <string name="compartir">Compartir</string>
+    <string name="guardar_como">Guardar como</string>
+    <string name="abrir_archivo">Abrir archivo</string>
     <string name="deshacer">Deshacer</string>
-    <string name="dividir_por">Dividir por: %1$s</string>
-    <string name="modo_titulo">Dividir por</string>
-    <string name="modo_automatico">Automático</string>
-    <string name="modo_lineas">Líneas</string>
-    <string name="modo_oraciones">Oraciones</string>
-    <string name="modo_parrafos">Párrafos</string>
-    <string name="modo_automatico_descripcion">Automático: por líneas, o por oraciones si el texto no tiene saltos de línea</string>
+    <string name="formato_txt">Texto (.txt)</string>
+    <string name="formato_docx">Word (.docx)</string>
 
     <!-- Pantalla de la lista de líneas -->
     <string name="una_linea">1 línea</string>
@@ -32,6 +30,9 @@
     <string name="seleccionar">Seleccionar</string>
     <string name="terminar_seleccion">Terminar selección</string>
     <string name="copiar">Copiar</string>
+    <string name="pagina_de">Página %1$d de %2$d</string>
+    <string name="anterior">Anterior</string>
+    <string name="siguiente">Siguiente</string>
 
     <!-- Pantalla de editar una línea -->
     <string name="editar_linea_titulo">Editar línea %1$d</string>
@@ -59,8 +60,12 @@
     <string name="texto_copiado_mensaje">Se copiaron %1$d caracteres al portapapeles.</string>
     <string name="lineas_copiadas_titulo">Líneas copiadas</string>
     <string name="lineas_copiadas_mensaje">Se copiaron %1$d líneas al portapapeles.</string>
-    <string name="portapapeles_vacio_titulo">Portapapeles vacío</string>
-    <string name="portapapeles_vacio_mensaje">No hay texto en el portapapeles para pegar.</string>
     <string name="no_se_pudo_dividir_titulo">No se pudo dividir</string>
-    <string name="no_se_pudo_dividir_mensaje">No se encontró dónde dividir el texto con ese modo. Prueba con otro modo de división.</string>
+    <string name="no_se_pudo_dividir_mensaje">No se encontró dónde dividir el texto. Prueba con un texto más largo o revisa que tenga puntos o saltos de línea.</string>
+    <string name="limite_titulo">Texto demasiado largo</string>
+    <string name="limite_mensaje">El editor llega hasta 2 millones de caracteres. Recorta el texto o ábrelo en dos partes.</string>
+    <string name="error_abrir_titulo">No se pudo abrir</string>
+    <string name="error_abrir_mensaje">No se pudo leer el archivo. Revisa que sea un archivo de texto y que esté en una carpeta a la que la app tenga acceso.</string>
+    <string name="error_guardar_titulo">No se pudo guardar</string>
+    <string name="error_guardar_mensaje">No se pudo escribir el archivo. Prueba con otra carpeta o con otro nombre.</string>
 </resources>

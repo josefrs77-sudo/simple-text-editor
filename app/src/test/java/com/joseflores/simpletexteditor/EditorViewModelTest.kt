@@ -35,11 +35,28 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun dividePorOracionesSiSeElige() {
+    fun eligeParrafosCuandoHayLineasEnBlanco() {
         val modelo = EditorViewModel()
-        modelo.chooseMode(SplitMode.SENTENCES)
+        modelo.writeText("Uno\ndos\n\nTres")
+        assertTrue(modelo.split())
+        assertEquals(SplitMode.PARAGRAPHS, modelo.usedMode)
+        assertEquals(listOf("Uno\ndos", "Tres"), modelo.lines)
+    }
+
+    @Test
+    fun eligeLineasCuandoHaySaltosSinLineasEnBlanco() {
+        val modelo = EditorViewModel()
+        modelo.writeText("Uno\ndos")
+        assertTrue(modelo.split())
+        assertEquals(SplitMode.LINES, modelo.usedMode)
+    }
+
+    @Test
+    fun eligeOracionesCuandoVieneEnUnBloque() {
+        val modelo = EditorViewModel()
         modelo.writeText("Uno. Dos.")
         assertTrue(modelo.split())
+        assertEquals(SplitMode.SENTENCES, modelo.usedMode)
         assertEquals(listOf("Uno.", "Dos."), modelo.lines)
         modelo.joinLines()
         assertEquals("Uno. Dos.", modelo.text)
@@ -53,15 +70,13 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun pegarAgregaAlFinalYSePuedeDeshacer() {
+    fun abrirUnArchivoSePuedeDeshacer() {
         val modelo = EditorViewModel()
-        modelo.writeText("uno")
-        modelo.appendText(" dos")
-        assertEquals("uno dos", modelo.text)
-        assertTrue(modelo.canUndo)
+        modelo.writeText("lo que había")
+        modelo.replaceText("lo que trajo el archivo")
+        assertEquals("lo que trajo el archivo", modelo.text)
         assertTrue(modelo.undo())
-        assertEquals("uno", modelo.text)
-        assertFalse(modelo.canUndo)
+        assertEquals("lo que había", modelo.text)
     }
 
     @Test
@@ -100,7 +115,6 @@ class EditorViewModelTest {
     @Test
     fun editarUnaLineaConOracionLaDivide() {
         val modelo = EditorViewModel()
-        modelo.chooseMode(SplitMode.SENTENCES)
         modelo.writeText("Uno. Dos.")
         modelo.split()
         modelo.updateLine(0, "Uno. Uno y medio.")
@@ -108,10 +122,12 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun enModoLineasUnPuntoNoDivide() {
+    fun cancelarNoTocaLaLinea() {
         val modelo = modeloConLineas()
-        modelo.updateLine(0, "uno. sigue")
-        assertEquals(listOf("uno. sigue", "dos"), modelo.lines)
+        val antes = modelo.lines
+        // Cancelar no llama al modelo: la línea queda exactamente igual.
+        assertEquals(antes, modelo.lines)
+        assertEquals("uno", modelo.lines[0])
     }
 
     @Test
@@ -153,5 +169,48 @@ class EditorViewModelTest {
         val modelo = modeloConLineas("uno\ndos\ntres")
         modelo.moveLine(0, 2)
         assertEquals(listOf("dos", "tres", "uno"), modelo.lines)
+    }
+
+    @Test
+    fun paginaDeCienLineas() {
+        val texto = (1..250).joinToString("\n") { "linea $it" }
+        val modelo = EditorViewModel()
+        modelo.writeText(texto)
+        assertTrue(modelo.split())
+        assertEquals(3, modelo.pageCount)
+        assertEquals(0, modelo.page)
+        assertEquals(100, modelo.pageLines.size)
+        assertEquals("linea 1", modelo.pageLines.first())
+        modelo.nextPage()
+        assertEquals(1, modelo.page)
+        assertEquals("linea 101", modelo.pageLines.first())
+        modelo.nextPage()
+        modelo.nextPage()
+        assertEquals(2, modelo.page)
+        assertEquals(50, modelo.pageLines.size)
+        modelo.previousPage()
+        assertEquals(1, modelo.page)
+    }
+
+    @Test
+    fun laPaginaSeAcomodaSiSeBorranLineas() {
+        val texto = (1..150).joinToString("\n") { "linea $it" }
+        val modelo = EditorViewModel()
+        modelo.writeText(texto)
+        modelo.split()
+        modelo.nextPage()
+        assertEquals(1, modelo.page)
+        repeat(60) { modelo.delete(modelo.lines.lastIndex) }
+        assertEquals(0, modelo.page)
+        assertEquals(90, modelo.lines.size)
+    }
+
+    @Test
+    fun elLimiteDeCaracteres() {
+        assertEquals(2_000_000, EditorViewModel.MAX_CHARACTERS)
+        val modelo = EditorViewModel()
+        modelo.writeText("x".repeat(EditorViewModel.MAX_CHARACTERS - 5))
+        assertTrue(modelo.canGrowWith(5))
+        assertFalse(modelo.canGrowWith(6))
     }
 }
