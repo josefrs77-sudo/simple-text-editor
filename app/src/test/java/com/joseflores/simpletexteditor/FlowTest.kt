@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,6 +22,7 @@ import org.robolectric.annotation.Config
 import com.joseflores.simpletexteditor.ui.AppRoot
 import com.joseflores.simpletexteditor.ui.DIALOG_TAG
 import com.joseflores.simpletexteditor.ui.EditorViewModel
+import com.joseflores.simpletexteditor.model.Limits
 import com.joseflores.simpletexteditor.ui.theme.SimpleTextEditorTheme
 
 @RunWith(RobolectricTestRunner::class)
@@ -32,11 +34,14 @@ class FlowTest {
 
     private lateinit var viewModel: EditorViewModel
 
-    private fun start(clipboard: FakeClipboard = FakeClipboard("")) {
+    private fun start(
+        clipboard: FakeClipboard = FakeClipboard(""),
+        haptics: FakeHaptics = FakeHaptics(),
+    ) {
         viewModel = EditorViewModel()
         rule.setContent {
             SimpleTextEditorTheme {
-                AppRoot(clipboard = clipboard, viewModel = viewModel)
+                AppRoot(clipboard = clipboard, viewModel = viewModel, haptics = haptics)
             }
         }
     }
@@ -344,5 +349,102 @@ class FlowTest {
         dividir()
         rule.onNodeWithText("Página 1 de 1").assertDoesNotExist()
         rule.onNodeWithText("Siguiente").assertDoesNotExist()
+    }
+
+    @Test
+    fun vibraAlDividirYAlAbrirUnaLinea() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        escribir("Uno\nDos")
+        dividir()
+        assertEquals(listOf("divide"), haptics.llamadas)
+        rule.onNodeWithContentDescription("Línea 1: Uno").performClick()
+        assertEquals(listOf("divide", "openLine"), haptics.llamadas)
+    }
+
+    @Test
+    fun vibraDistintoCuandoSaleElMenuDeLaLinea() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        escribir("Uno\nDos")
+        dividir()
+        rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
+        assertEquals(listOf("divide", "menu"), haptics.llamadas)
+    }
+
+    @Test
+    fun vibraCuandoAlgoFalla() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        escribir("sin donde dividir")
+        dividir()
+        assertEquals(listOf("failure"), haptics.llamadas)
+        enLaVentana("No se pudo dividir").assertExists()
+    }
+
+    @Test
+    fun guardarComoOfrecePdf() {
+        start()
+        escribir("Uno. Dos.")
+        rule.onNodeWithText("Más opciones").performClick()
+        enLaVentana("Guardar como").performClick()
+        enLaVentana("Texto (.txt)").assertExists()
+        enLaVentana("Word (.docx)").assertExists()
+        enLaVentana("PDF (.pdf)").assertExists()
+    }
+
+    @Test
+    fun unTextoGrandeSeDivideSoloYSeAvisa() {
+        start()
+        val texto = (1..6000).joinToString("\n") { "renglón $it de la prueba" }
+        escribir(texto)
+        enLaVentana("Texto dividido").assertExists()
+        enLaVentana("Aceptar").performClick()
+        rule.onNodeWithText("6000 líneas").assertExists()
+        assertEquals(6000, viewModel.lines.size)
+        assertEquals(texto.length, viewModel.fullText.length)
+    }
+
+    @Test
+    fun elTextoGrandeDejaElCuadroConUnaMuestraYVerLasLineas() {
+        start()
+        val texto = (1..6000).joinToString("\n") { "renglón $it de la prueba" }
+        escribir(texto)
+        enLaVentana("Aceptar").performClick()
+        rule.onNodeWithText("Cancelar").performClick()
+        rule.onNodeWithText("Ver las líneas").assertExists()
+        rule.onNodeWithText("Dividir").assertDoesNotExist()
+        assertEquals(Limits.SAMPLE, viewModel.text.length)
+        rule.onNodeWithText("Ver las líneas").performClick()
+        rule.onNodeWithText("Página 1 de 60").assertExists()
+    }
+
+    @Test
+    fun elTextoCompartidoEntraSolo() {
+        viewModel = EditorViewModel()
+        rule.setContent {
+            SimpleTextEditorTheme {
+                AppRoot(
+                    clipboard = FakeClipboard(""),
+                    viewModel = viewModel,
+                    incomingText = "Uno\nDos",
+                )
+            }
+        }
+        rule.onNodeWithText("Palabras: 2, caracteres: 7, líneas: 2").assertExists()
+        assertEquals("Uno\nDos", viewModel.fullText)
+    }
+
+    @Test
+    fun empezarDeNuevoBorraElTextoGrande() {
+        start()
+        escribir((1..6000).joinToString("\n") { "renglón $it de la prueba" })
+        enLaVentana("Aceptar").performClick()
+        rule.onNodeWithText("Cancelar").performClick()
+        rule.onNodeWithText("Más opciones").performClick()
+        enLaVentana("Empezar de nuevo").performClick()
+        enLaVentana("Eliminar").performClick()
+        rule.onNodeWithText("Palabras: 0, caracteres: 0, líneas: 0").assertExists()
+        assertTrue(viewModel.lines.isEmpty())
     }
 }

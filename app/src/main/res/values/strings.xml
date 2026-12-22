@@ -14,6 +14,10 @@
     <string name="mas_opciones">Más opciones</string>
     <string name="deshacer">Deshacer</string>
     <string name="formato_txt">Texto (.txt)</string>
+    <string name="formato_pdf">PDF (.pdf)</string>
+    <string name="muestra_label">Principio del texto (muestra)</string>
+    <string name="ver_lineas">Ver las líneas</string>
+    <string name="aviso_largo">Texto largo: %1$d caracteres, %2$d líneas, %3$d páginas. El cuadro muestra solo el principio; el texto completo está en la lista de líneas.</string>
     <string name="formato_docx">Word (.docx)</string>
 
     <!-- Pantalla de la lista de líneas -->
@@ -64,7 +68,14 @@
     <string name="no_se_pudo_dividir_titulo">No se pudo dividir</string>
     <string name="no_se_pudo_dividir_mensaje">No se encontró dónde dividir el texto. Prueba con un texto más largo o revisa que tenga puntos o saltos de línea.</string>
     <string name="limite_titulo">Texto demasiado largo</string>
-    <string name="limite_mensaje">El editor llega hasta 2 millones de caracteres. Recorta el texto o ábrelo en dos partes.</string>
+    <string name="limite_mensaje">El texto tiene %1$d caracteres y el máximo es %2$d. No se cargó: recórtalo o ábrelo en dos partes.</string>
+    <string name="largo_titulo">Texto dividido</string>
+    <string name="largo_mensaje">El texto tiene %1$d caracteres y no cabe en el cuadro. Ya se dividió: quedó en %2$d líneas, %3$d páginas. El cuadro muestra solo el principio y las líneas están en la lista.</string>
+    <string name="demasiado_titulo">Demasiado para copiar o compartir</string>
+    <string name="demasiado_mensaje">El texto tiene %1$d caracteres y pasarlo así de una vez puede fallar en Android. Guárdalo como archivo (txt, Word o PDF) y compártelo desde ahí.</string>
+    <string name="empezar_de_nuevo">Empezar de nuevo</string>
+    <string name="borrar_todo_titulo">Borrar todo</string>
+    <string name="borrar_todo_mensaje">¿Borrar todo el texto y las líneas? Se puede deshacer.</string>
     <string name="error_abrir_titulo">No se pudo abrir</string>
     <string name="error_abrir_mensaje">No se pudo leer el archivo. Revisa que sea un archivo de texto y que esté en una carpeta a la que la app tenga acceso.</string>
     <string name="error_guardar_titulo">No se pudo guardar</string>

@@ -7,7 +7,7 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.4.0)
+## Qué trae esta versión (0.5.0)
 
 **Pantalla del texto completo**
 
@@ -20,12 +20,26 @@ recorrer todo el texto a oído para llegar a un pedazo.
   **Compartir**, **Guardar como** y **Abrir archivo**. Cada uno hace lo suyo:
   - Copiar todo manda el texto al portapapeles y lo confirma en una ventana.
   - Compartir manda el texto a otra app.
-  - Guardar como guarda en texto (.txt) o en Word (.docx), eligiendo carpeta.
+  - Guardar como guarda en texto (.txt), en Word (.docx) o en PDF (.pdf),
+    eligiendo carpeta.
   - Abrir archivo abre un archivo de texto del teléfono.
 - Al abrir un archivo se detecta la codificación (UTF-8, UTF-16 o Windows), para
   que los acentos se lean bien y no salgan como signos raros.
 - Contadores en vivo de palabras, caracteres y líneas.
-- Tope de 2 millones de caracteres, con aviso si se pasa.
+- El cuadro de edición llega a **50,000 caracteres**. Si un texto es más grande
+  (pegado, abierto de un archivo o compartido desde otra app), no entra al
+  cuadro: la app lo divide sola, lo lleva a la lista de líneas y avisa cuántos
+  caracteres eran, en cuántas líneas y en cuántas páginas quedó. El cuadro se
+  queda con el principio como muestra, sin editarlo, y aparece **Ver las
+  líneas**. Arriba de la muestra están los contadores de todo el texto.
+- Tope duro de **2 millones de caracteres**: arriba de eso no se carga nada y se
+  avisa, sin que la app se cuelgue.
+- Recibe texto compartido desde otra app: al compartirle un .txt desde el
+  administrador de archivos, se abre en Simple Text Editor.
+- **Vibración** corta y distinta en cada momento: al dividir, al abrir una línea
+  para editarla, y al salir el menú de la pulsación prolongada (que es cuando
+  uno se queda sin saber dónde está). Cuando algo falla, tres toques largos.
+  Si el teléfono no tiene vibrador, no pasa nada.
 
 **Pantalla de la lista de líneas**
 
@@ -85,11 +99,21 @@ El punto entre números no divide nunca: "555.1234" y "3.5" quedan enteros, y
 Al volver al texto completo, las líneas se juntan otra vez con el separador del
 modo que se usó: salto de línea, espacio o línea en blanco.
 
+## El PDF
+
+Se arma a mano, sin librerías: hoja A4, letra de ancho fijo de 10 puntos, 80
+caracteres por renglón y 60 renglones por página. El texto queda como texto de
+verdad: se puede buscar y el lector de pantalla lo lee. Los acentos van en
+Windows-1252, que cubre el español completo (á é í ó ú ñ ü ¿ ¡ « »). Lo que no
+existe en esa codificación (por ejemplo letras chinas) sale como signo de
+interrogación.
+
 ## Accesibilidad
 
 No es una opción, es requisito para que algo se considere terminado:
 
 - Todos los controles tienen nombre y se leen una sola vez.
+- La vibración avisa sin depender del oído: cada momento tiene su patrón.
 - Zona táctil de al menos 48 dp en cada control.
 - Contraste de 4.5 a 1 en el texto y de 3 a 1 en los bordes.
 - El color nunca es el único aviso de nada.

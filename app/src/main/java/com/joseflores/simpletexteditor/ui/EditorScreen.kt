@@ -25,6 +25,9 @@ import com.joseflores.simpletexteditor.model.TextStats
  *
  * The text field keeps almost the whole screen. Below it go only the two
  * actions used all the time; the rest live behind "Más opciones".
+ *
+ * When the text is too big for the field, the field only shows the beginning
+ * and cannot be edited: the real text is in the list of lines.
  */
 @Composable
 fun EditorScreen(
@@ -32,7 +35,9 @@ fun EditorScreen(
     onTextChange: (String) -> Unit,
     stats: TextStats,
     canUndo: Boolean,
+    overflow: EditorViewModel.Overflow?,
     onDivide: () -> Unit,
+    onShowLines: () -> Unit,
     onUndo: () -> Unit,
     onMoreOptions: () -> Unit,
 ) {
@@ -48,10 +53,31 @@ fun EditorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            label = { Text(stringResource(R.string.texto_label)) },
+            readOnly = overflow != null,
+            label = {
+                Text(
+                    stringResource(
+                        if (overflow == null) R.string.texto_label else R.string.muestra_label,
+                    ),
+                )
+            },
             placeholder = { Text(stringResource(R.string.texto_placeholder)) },
             textStyle = MaterialTheme.typography.bodyLarge,
         )
+        if (overflow != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(
+                    R.string.aviso_largo,
+                    overflow.characters,
+                    overflow.lines,
+                    overflow.pages,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(
@@ -65,7 +91,17 @@ fun EditorScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(12.dp))
-        if (hasText) {
+        if (overflow != null) {
+            Button(
+                onClick = onShowLines,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.ver_lineas))
+            }
+            Spacer(Modifier.height(8.dp))
+        } else if (hasText) {
             Button(
                 onClick = onDivide,
                 modifier = Modifier

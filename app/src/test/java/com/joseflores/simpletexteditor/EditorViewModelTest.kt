@@ -2,6 +2,7 @@ package com.joseflores.simpletexteditor
 
 import com.joseflores.simpletexteditor.model.SplitMode
 import com.joseflores.simpletexteditor.ui.EditorViewModel
+import com.joseflores.simpletexteditor.model.Limits
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -267,11 +268,89 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun elLimiteDeCaracteres() {
-        assertEquals(2_000_000, EditorViewModel.MAX_CHARACTERS)
+    fun unTextoNormalSeQuedaEnElCuadro() {
         val modelo = EditorViewModel()
-        modelo.writeText("x".repeat(EditorViewModel.MAX_CHARACTERS - 5))
-        assertTrue(modelo.canGrowWith(5))
-        assertFalse(modelo.canGrowWith(6))
+        assertEquals(EditorViewModel.IntakeResult.InField, modelo.intake("Hola. Adiós."))
+        assertEquals("Hola. Adiós.", modelo.text)
+        assertEquals("Hola. Adiós.", modelo.fullText)
+        assertNull(modelo.overflow)
+    }
+
+    @Test
+    fun unTextoArribaDelTopeDelCuadroSeDivideSolo() {
+        val texto = (1..8000).joinToString("\n") { "renglón $it con acentos: ñ á é" }
+        assertTrue(texto.length > Limits.FIELD)
+        val modelo = EditorViewModel()
+        val resultado = modelo.intake(texto)
+        assertTrue(resultado is EditorViewModel.IntakeResult.Overflowed)
+        val info = (resultado as EditorViewModel.IntakeResult.Overflowed).info
+        assertEquals(texto.length, info.characters)
+        assertEquals(8000, info.lines)
+        assertEquals(80, info.pages)
+        assertEquals(texto.substring(0, Limits.SAMPLE), modelo.text)
+        assertEquals(texto, modelo.fullText)
+        assertEquals(8000, modelo.lines.size)
+        assertEquals(info, modelo.overflow)
+    }
+
+    @Test
+    fun unTextoArribaDelTopeDuroNoSeCarga() {
+        val modelo = EditorViewModel()
+        modelo.writeText("algo")
+        assertEquals(
+            EditorViewModel.IntakeResult.TooLong,
+            modelo.intake("x".repeat(Limits.TOTAL + 1)),
+        )
+        assertEquals("algo", modelo.text)
+        assertEquals("algo", modelo.fullText)
+    }
+
+    @Test
+    fun deshacerRegresaDelTextoGrande() {
+        val modelo = EditorViewModel()
+        modelo.writeText("corto")
+        modelo.intake((1..4000).joinToString("\n") { "renglón $it" })
+        assertTrue(modelo.overflow != null)
+        assertTrue(modelo.undo())
+        assertEquals("corto", modelo.text)
+        assertEquals("corto", modelo.fullText)
+        assertNull(modelo.overflow)
+        assertTrue(modelo.lines.isEmpty())
+    }
+
+    @Test
+    fun alJuntarLasLineasLaMuestraSigueSiendoElPrincipio() {
+        val modelo = EditorViewModel()
+        val texto = (1..4000).joinToString("\n") { "renglón $it" }
+        modelo.intake(texto)
+        modelo.updateLine(0, "primero")
+        modelo.joinLines()
+        assertEquals(texto.replaceFirst("renglón 1", "primero"), modelo.fullText)
+        assertEquals(Limits.SAMPLE, modelo.text.length)
+        assertTrue(modelo.text.startsWith("primero"))
+    }
+
+    @Test
+    fun losContadoresSonDelTextoCompleto() {
+        val texto = (1..4000).joinToString("\n") { "renglón $it" }
+        val modelo = EditorViewModel()
+        modelo.intake(texto)
+        assertEquals(texto.length, modelo.stats.characters)
+        assertEquals(4000, modelo.stats.lines)
+        assertEquals(8000, modelo.stats.words)
+    }
+
+    @Test
+    fun borrarTodoDejaLaAppLimpia() {
+        val modelo = EditorViewModel()
+        modelo.intake((1..4000).joinToString("\n") { "renglón $it" })
+        modelo.clearAll()
+        assertEquals("", modelo.text)
+        assertEquals("", modelo.fullText)
+        assertNull(modelo.overflow)
+        assertTrue(modelo.lines.isEmpty())
+        assertEquals(0, modelo.stats.characters)
+        assertTrue(modelo.undo())
+        assertTrue(modelo.lines.isNotEmpty())
     }
 }

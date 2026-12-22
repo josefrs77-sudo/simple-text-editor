@@ -80,10 +80,22 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.4.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.5.0 (build ${{ github.run_number }})
           body: |
             Versión con los cambios que pidió José.
 
+            - Guardar como PDF, además de txt y Word: hoja A4, letra de ancho
+              fijo, acentos correctos y texto que se puede buscar y leer.
+            - Vibración corta y distinta al dividir, al abrir una línea y al
+              salir el menú de la pulsación prolongada; tres toques largos
+              cuando algo falla.
+            - El cuadro de edición llega a 50,000 caracteres. Si el texto es
+              más grande (pegado, archivo o compartido), no entra al cuadro:
+              la app lo divide sola, lo deja en la lista de líneas y avisa en
+              cuántas líneas y páginas quedó. El cuadro muestra el principio.
+            - Tope duro de 2 millones de caracteres, con aviso y sin colgarse.
+            - Recibe un archivo de texto compartido desde otra app: al
+              compartirle un .txt, se abre en Simple Text Editor.
             - Pantalla del texto con menú: el cuadro ocupa casi toda la
               pantalla, Dividir va solo y ancho completo, y abajo quedan
               Deshacer y Más opciones. Dentro de Más opciones están Copiar

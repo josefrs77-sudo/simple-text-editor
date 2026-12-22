@@ -4,9 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.joseflores.simpletexteditor.model.Limits
 import com.joseflores.simpletexteditor.model.LineOps
 import com.joseflores.simpletexteditor.model.SplitMode
 import com.joseflores.simpletexteditor.model.TextSplitter
+import com.joseflores.simpletexteditor.model.TextStats
+import com.joseflores.simpletexteditor.model.TextStatsCalculator
 
 /**
  * Holds the whole text, the divided lines, the page of lines being shown, the
@@ -19,6 +22,33 @@ class EditorViewModel : ViewModel() {
 
     var text by mutableStateOf("")
         private set
+
+    /**
+     * El texto completo. Casi siempre es igual al del cuadro; cuando el texto
+     * es enorme, el cuadro se queda solo con una muestra y el texto completo
+     * vive aquí, que es lo que se guarda, se copia y se comparte.
+     */
+    var fullText by mutableStateOf("")
+        private set
+
+    /** Cuántos caracteres, líneas y páginas quedaron cuando el texto no entró al cuadro. */
+    var overflow by mutableStateOf<Overflow?>(null)
+        private set
+
+    /** Lo que se le avisa al usuario cuando un texto no cabe en el cuadro. */
+    data class Overflow(val characters: Int, val lines: Int, val pages: Int)
+
+    /** Qué pasó con un texto que llegó de golpe. */
+    sealed interface IntakeResult {
+        /** Pasa del tope duro: no se carga nada. */
+        data object TooLong : IntakeResult
+
+        /** Cabe en el cuadro: se queda ahí, como siempre. */
+        data object InField : IntakeResult
+
+        /** Es grande: se dividió y quedó en la lista. */
+        data class Overflowed(val info: Overflow) : IntakeResult
+    }
 
     var lines by mutableStateOf<List<String>>(emptyList())
         private set
@@ -47,6 +77,8 @@ class EditorViewModel : ViewModel() {
 
     private data class Snapshot(
         val text: String,
+        val fullText: String,
+        val overflow: Overflow?,
         val lines: List<String>,
         val isNew: List<Boolean>,
         val usedMode: SplitMode,
@@ -65,9 +97,11 @@ class EditorViewModel : ViewModel() {
 
     /** Replaces the whole text, for example when a file is opened. */
     fun replaceText(value: String) {
-        if (value == text) return
+        if (value == text && value == fullText) return
         record()
         text = value
+        fullText = value
+        overflow = null
         lines = emptyList()
         isNew = emptyList()
         selection = null
@@ -76,10 +110,69 @@ class EditorViewModel : ViewModel() {
 
     fun writeText(value: String) {
         text = value
+        fullText = value
     }
 
-    /** Returns false when the new text would go over the limit. */
-    fun canGrowWith(extra: Int): Boolean = text.length + extra <= MAX_CHARACTERS
+    /**
+     * Recibe un texto que llega de golpe: pegado, abierto de un archivo o
+     * compartido desde otra app.
+     *
+     * Si cabe en el cuadro, se queda como siempre. Si pasa del tope del cuadro,
+     * se divide solo y se va a la lista de líneas, y el cuadro se queda con una
+     * muestra del principio. Si pasa del tope duro, no se carga nada.
+     */
+    fun intake(value: String): IntakeResult {
+        if (value.length > Limits.TOTAL) return IntakeResult.TooLong
+        if (value.length <= Limits.FIELD) {
+            replaceText(value)
+            return IntakeResult.InField
+        }
+        record()
+        fullText = value
+        usedMode = TextSplitter.automaticMode(value)
+        val parts = TextSplitter.split(value, usedMode)
+        lines = parts
+        isNew = List(parts.size) { false }
+        enteredLines = parts
+        enteredIsNew = isNew
+        text = sampleOf(value)
+        selection = null
+        page = 0
+        val info = Overflow(value.length, parts.size, pageCount)
+        overflow = info
+        return IntakeResult.Overflowed(info)
+    }
+
+    /** Borra todo, para poder empezar de nuevo cuando el texto es enorme. */
+    fun clearAll() {
+        record()
+        text = ""
+        fullText = ""
+        overflow = null
+        lines = emptyList()
+        isNew = emptyList()
+        enteredLines = emptyList()
+        enteredIsNew = emptyList()
+        selection = null
+        page = 0
+    }
+
+    private fun sampleOf(value: String): String =
+        if (value.length <= Limits.SAMPLE) value else value.substring(0, Limits.SAMPLE)
+
+    private var statsFor: String? = null
+    private var statsValue = TextStats(0, 0, 0)
+
+    /** Los contadores del texto completo, calculados solo cuando el texto cambia. */
+    val stats: TextStats
+        get() {
+            val current = fullText
+            if (statsFor !== current) {
+                statsValue = TextStatsCalculator.stats(current)
+                statsFor = current
+            }
+            return statsValue
+        }
 
     /** Divides the text the way the app decides on its own. */
     fun split(): Boolean {
@@ -97,7 +190,9 @@ class EditorViewModel : ViewModel() {
 
     /** Rebuilds the whole text from the lines, with the separator of the mode used. */
     fun joinLines() {
-        text = lines.joinToString(TextSplitter.separatorFor(usedMode))
+        val joined = lines.joinToString(TextSplitter.separatorFor(usedMode))
+        fullText = joined
+        text = if (overflow != null) sampleOf(joined) else joined
     }
 
     /** True when the lines differ from the ones the list was opened with. */
@@ -116,6 +211,8 @@ class EditorViewModel : ViewModel() {
     fun undo(): Boolean {
         val snapshot = history.removeLastOrNull() ?: return false
         text = snapshot.text
+        fullText = snapshot.fullText
+        overflow = snapshot.overflow
         lines = snapshot.lines
         isNew = snapshot.isNew
         usedMode = snapshot.usedMode
@@ -234,14 +331,13 @@ class EditorViewModel : ViewModel() {
     }
 
     private fun record() {
-        history.addLast(Snapshot(text, lines, isNew, usedMode))
+        history.addLast(Snapshot(text, fullText, overflow, lines, isNew, usedMode))
         while (history.size > MAX_HISTORY) history.removeFirst()
         canUndo = true
     }
 
     companion object {
         const val PAGE_SIZE = 100
-        const val MAX_CHARACTERS = 2_000_000
         private const val MAX_HISTORY = 50
     }
 }

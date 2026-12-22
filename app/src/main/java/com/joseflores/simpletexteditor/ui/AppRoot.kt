@@ -21,15 +21,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.joseflores.simpletexteditor.R
 import com.joseflores.simpletexteditor.model.DocxWriter
+import com.joseflores.simpletexteditor.model.Limits
+import com.joseflores.simpletexteditor.model.PdfWriter
 import com.joseflores.simpletexteditor.model.TextDecoder
-import com.joseflores.simpletexteditor.model.TextStatsCalculator
 
 private const val SCREEN_TEXT = 0
 private const val SCREEN_LINES = 1
@@ -38,6 +37,8 @@ private const val SCREEN_LINE = 2
 private const val DOCX_MIME =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
+private const val PDF_MIME = "application/pdf"
+
 private sealed interface AppDialog {
     data class Message(val title: String, val message: String) : AppDialog
     data object MoreOptions : AppDialog
@@ -45,6 +46,7 @@ private sealed interface AppDialog {
     data class LineOptions(val index: Int) : AppDialog
     data class DeleteLine(val index: Int) : AppDialog
     data object DiscardLines : AppDialog
+    data object DeleteAll : AppDialog
 }
 
 /** The three screens of the app and the dialogs that go with them. */
@@ -52,6 +54,9 @@ private sealed interface AppDialog {
 fun AppRoot(
     clipboard: TextClipboard = rememberSystemClipboard(),
     viewModel: EditorViewModel = viewModel(),
+    haptics: Haptics = rememberAndroidHaptics(),
+    incomingText: String? = null,
+    onIncomingHandled: () -> Unit = {},
 ) {
     var screen by rememberSaveable { mutableIntStateOf(SCREEN_TEXT) }
     var editingIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -59,14 +64,17 @@ fun AppRoot(
     var dialog by remember { mutableStateOf<AppDialog?>(null) }
 
     val context = LocalContext.current
-    val haptics = LocalHapticFeedback.current
 
     val splitFailedTitle = stringResource(R.string.no_se_pudo_dividir_titulo)
     val splitFailedMessage = stringResource(R.string.no_se_pudo_dividir_mensaje)
     val copiedTitle = stringResource(R.string.texto_copiado_titulo)
     val copiedLinesTitle = stringResource(R.string.lineas_copiadas_titulo)
     val limitTitle = stringResource(R.string.limite_titulo)
-    val limitMessage = stringResource(R.string.limite_mensaje)
+    val largeTitle = stringResource(R.string.largo_titulo)
+    val tooLargeTitle = stringResource(R.string.demasiado_titulo)
+    val deleteAllTitle = stringResource(R.string.borrar_todo_titulo)
+    val deleteAllMessage = stringResource(R.string.borrar_todo_mensaje)
+    val startOverLabel = stringResource(R.string.empezar_de_nuevo)
     val openFailedTitle = stringResource(R.string.error_abrir_titulo)
     val openFailedMessage = stringResource(R.string.error_abrir_mensaje)
     val saveFailedTitle = stringResource(R.string.error_guardar_titulo)
@@ -77,7 +85,7 @@ fun AppRoot(
     fun openLine(index: Int) {
         editingIndex = index
         editSession += 1
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptics.openLine()
         screen = SCREEN_LINE
     }
 
@@ -99,8 +107,41 @@ fun AppRoot(
         screen = SCREEN_LINES
     }
 
-    fun showLimit() {
-        dialog = AppDialog.Message(limitTitle, limitMessage)
+    fun showTooLong(count: Int) {
+        haptics.failure()
+        dialog = AppDialog.Message(
+            limitTitle,
+            context.getString(R.string.limite_mensaje, count, Limits.TOTAL),
+        )
+    }
+
+    /** Recibe un texto que llega de golpe y decide qué hacer con él. */
+    fun receive(value: String) {
+        when (val result = viewModel.intake(value)) {
+            EditorViewModel.IntakeResult.TooLong -> showTooLong(value.length)
+
+            EditorViewModel.IntakeResult.InField -> screen = SCREEN_TEXT
+
+            is EditorViewModel.IntakeResult.Overflowed -> {
+                screen = SCREEN_LINES
+                dialog = AppDialog.Message(
+                    largeTitle,
+                    context.getString(
+                        R.string.largo_mensaje,
+                        result.info.characters,
+                        result.info.lines,
+                        result.info.pages,
+                    ),
+                )
+            }
+        }
+    }
+
+    LaunchedEffect(incomingText) {
+        if (incomingText != null) {
+            receive(incomingText)
+            onIncomingHandled()
+        }
     }
 
     val openLauncher = rememberLauncherForActivityResult(
@@ -108,10 +149,10 @@ fun AppRoot(
     ) { uri: Uri? ->
         if (uri != null) {
             val content = readText(context, uri)
-            when {
-                content == null -> dialog = AppDialog.Message(openFailedTitle, openFailedMessage)
-                content.length > EditorViewModel.MAX_CHARACTERS -> showLimit()
-                else -> viewModel.replaceText(content)
+            if (content == null) {
+                dialog = AppDialog.Message(openFailedTitle, openFailedMessage)
+            } else {
+                receive(content)
             }
         }
     }
@@ -120,7 +161,7 @@ fun AppRoot(
         ActivityResultContracts.CreateDocument("text/plain"),
     ) { uri: Uri? ->
         if (uri != null) {
-            val ok = writeBytes(context, uri, viewModel.text.toByteArray(Charsets.UTF_8))
+            val ok = writeBytes(context, uri, viewModel.fullText.toByteArray(Charsets.UTF_8))
             if (!ok) dialog = AppDialog.Message(saveFailedTitle, saveFailedMessage)
         }
     }
@@ -129,8 +170,18 @@ fun AppRoot(
         ActivityResultContracts.CreateDocument(DOCX_MIME),
     ) { uri: Uri? ->
         if (uri != null) {
-            val docx = DocxWriter.build(viewModel.text.split('\n'))
+            val docx = DocxWriter.build(viewModel.fullText.split('\n'))
             val ok = writeBytes(context, uri, docx)
+            if (!ok) dialog = AppDialog.Message(saveFailedTitle, saveFailedMessage)
+        }
+    }
+
+    val savePdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(PDF_MIME),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val pdf = PdfWriter.build(viewModel.fullText)
+            val ok = writeBytes(context, uri, pdf)
             if (!ok) dialog = AppDialog.Message(saveFailedTitle, saveFailedMessage)
         }
     }
@@ -156,21 +207,25 @@ fun AppRoot(
                 SCREEN_TEXT -> EditorScreen(
                     text = viewModel.text,
                     onTextChange = { newText ->
-                        if (newText.length > EditorViewModel.MAX_CHARACTERS) {
-                            showLimit()
+                        if (newText.length > Limits.FIELD) {
+                            receive(newText)
                         } else {
                             viewModel.writeText(newText)
                         }
                     },
-                    stats = TextStatsCalculator.stats(viewModel.text),
+                    stats = viewModel.stats,
                     canUndo = viewModel.canUndo,
+                    overflow = viewModel.overflow,
                     onDivide = {
                         if (viewModel.split()) {
+                            haptics.divide()
                             screen = SCREEN_LINES
                         } else {
+                            haptics.failure()
                             dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
                         }
                     },
+                    onShowLines = { screen = SCREEN_LINES },
                     onUndo = { viewModel.undo() },
                     onMoreOptions = { dialog = AppDialog.MoreOptions },
                 )
@@ -184,7 +239,10 @@ fun AppRoot(
                     selection = viewModel.selection,
                     canUndo = viewModel.canUndo,
                     onLineClick = { index -> openLine(index) },
-                    onLineLongClick = { index -> dialog = AppDialog.LineOptions(index) },
+                    onLineLongClick = { index ->
+                        haptics.menu()
+                        dialog = AppDialog.LineOptions(index)
+                    },
                     onToggleLine = { index -> viewModel.toggleSelection(index) },
                     onAddLine = { openLine(viewModel.addLine()) },
                     onUndo = {
@@ -244,32 +302,47 @@ fun AppRoot(
         AppDialog.MoreOptions -> OptionsDialog(
             title = stringResource(R.string.mas_opciones),
             options = buildList {
-                if (viewModel.text.isNotBlank()) {
+                val body = viewModel.fullText
+                val tooBig = body.length > Limits.SHARE
+                if (body.isNotBlank()) {
                     add(
                         DialogOption(stringResource(R.string.copiar_todo)) {
-                            clipboard.write(viewModel.text)
-                            dialog = AppDialog.Message(
-                                copiedTitle,
-                                context.getString(
-                                    R.string.texto_copiado_mensaje,
-                                    viewModel.text.length,
-                                ),
-                            )
+                            if (tooBig) {
+                                haptics.failure()
+                                dialog = AppDialog.Message(
+                                    tooLargeTitle,
+                                    context.getString(R.string.demasiado_mensaje, body.length),
+                                )
+                            } else {
+                                clipboard.write(body)
+                                dialog = AppDialog.Message(
+                                    copiedTitle,
+                                    context.getString(R.string.texto_copiado_mensaje, body.length),
+                                )
+                            }
                         },
                     )
                     add(
                         DialogOption(stringResource(R.string.compartir)) {
-                            dialog = null
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, viewModel.text)
+                            if (tooBig) {
+                                haptics.failure()
+                                dialog = AppDialog.Message(
+                                    tooLargeTitle,
+                                    context.getString(R.string.demasiado_mensaje, body.length),
+                                )
+                            } else {
+                                dialog = null
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, body)
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(
+                                        intent,
+                                        context.getString(R.string.compartir),
+                                    ),
+                                )
                             }
-                            context.startActivity(
-                                Intent.createChooser(
-                                    intent,
-                                    context.getString(R.string.compartir),
-                                ),
-                            )
                         },
                     )
                     add(
@@ -284,6 +357,13 @@ fun AppRoot(
                         openLauncher.launch(arrayOf("text/plain"))
                     },
                 )
+                if (viewModel.overflow != null) {
+                    add(
+                        DialogOption(startOverLabel, destructive = true) {
+                            dialog = AppDialog.DeleteAll
+                        },
+                    )
+                }
                 add(DialogOption(cancelLabel) { dialog = null })
             },
             onDismiss = { dialog = null },
@@ -300,6 +380,10 @@ fun AppRoot(
                     dialog = null
                     saveDocxLauncher.launch("texto.docx")
                 },
+                DialogOption(stringResource(R.string.formato_pdf)) {
+                    dialog = null
+                    savePdfLauncher.launch("texto.pdf")
+                },
                 DialogOption(cancelLabel) { dialog = null },
             ),
             onDismiss = { dialog = null },
@@ -313,6 +397,20 @@ fun AppRoot(
                 DialogOption(stringResource(R.string.descartar), destructive = true) {
                     dialog = null
                     viewModel.discardChanges()
+                    screen = SCREEN_TEXT
+                },
+            ),
+            onDismiss = { dialog = null },
+        )
+
+        AppDialog.DeleteAll -> OptionsDialog(
+            title = deleteAllTitle,
+            message = deleteAllMessage,
+            options = listOf(
+                DialogOption(cancelLabel) { dialog = null },
+                DialogOption(stringResource(R.string.eliminar), destructive = true) {
+                    viewModel.clearAll()
+                    dialog = null
                     screen = SCREEN_TEXT
                 },
             ),
