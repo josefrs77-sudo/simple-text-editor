@@ -7,18 +7,23 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.3.0)
+## Qué trae esta versión (0.4.0)
 
 **Pantalla del texto completo**
 
-- Un cuadro de edición con todo el texto. Para pegar se usa el pegado de
-  Android o el del lector de pantalla: no hay botón Pegar.
-- **Dividir**: un solo botón. La app decide sola dónde cortar.
-- **Abrir archivo**: abre un archivo de texto del teléfono.
-- **Guardar como**: guarda en texto (.txt) o en Word (.docx), eligiendo carpeta.
-- **Compartir**: manda el texto a otra app.
-- **Copiar todo**: manda el texto al portapapeles y lo confirma en una ventana.
-- **Deshacer**: aparece cuando hay algo que deshacer.
+- Un cuadro de edición con todo el texto, que ocupa casi toda la pantalla. Para
+  pegar se usa el pegado de Android o el del lector de pantalla: no hay botón
+  Pegar.
+- **Dividir**: un solo botón, ancho completo. La app decide sola dónde cortar.
+- Abajo, **Deshacer** (aparece cuando hay algo que deshacer) y **Más opciones**.
+- **Más opciones** abre el menú con, en este orden: **Copiar todo**,
+  **Compartir**, **Guardar como** y **Abrir archivo**. Cada uno hace lo suyo:
+  - Copiar todo manda el texto al portapapeles y lo confirma en una ventana.
+  - Compartir manda el texto a otra app.
+  - Guardar como guarda en texto (.txt) o en Word (.docx), eligiendo carpeta.
+  - Abrir archivo abre un archivo de texto del teléfono.
+- Al abrir un archivo se detecta la codificación (UTF-8, UTF-16 o Windows), para
+  que los acentos se lean bien y no salgan como signos raros.
 - Contadores en vivo de palabras, caracteres y líneas.
 - Tope de 2 millones de caracteres, con aviso si se pasa.
 
@@ -40,10 +45,13 @@ recorrer todo el texto a oído para llegar a un pedazo.
 
 - Solo esa línea, con **Aceptar** y **Cancelar** abajo, uno al lado del otro.
 - El teclado no se abre solo: se abre cuando tocas el cuadro de texto.
+- **Enter** dentro de la línea agrega un salto de línea; no cierra la ventana.
 - **Cancelar** no toca nada: la línea queda exactamente como estaba.
+- Si la línea se creó con **Agregar línea** y todavía no se aceptó, Cancelar la
+  quita de la lista, para no dejar líneas vacías.
 - Si dejas la línea vacía y aceptas, la línea se borra.
-- Si al editar la línea le agregas saltos de línea, oraciones o párrafos, la
-  línea se parte ahí mismo en la lista, sin salir de la ventana.
+- Al aceptar, la línea se parte en cada salto de línea y también por oración,
+  sin importar cómo se dividió el texto, y la lista se actualiza ahí mismo.
 
 **El botón Atrás** nunca sale a la app que estaba detrás: en el modo de
 selección termina la selección, editando una línea vuelve a la lista, y en la
@@ -66,9 +74,13 @@ El modo lo elige la app: si el texto trae bloques separados por línea en blanco
 divide por párrafo; si trae saltos de línea, por línea; si viene en un solo
 bloque, por oración.
 
-Al editar una línea, el mismo modo decide si se parte: en Líneas solo parte con
-saltos de línea, en Oraciones parte con puntos, signos o puntos suspensivos, y
-en Párrafos parte con líneas en blanco.
+Al editar una línea, lo que escribes manda: se parte en cada salto de línea y,
+dentro de cada pedazo, también por oración. Ya no depende del modo con el que se
+dividió el texto, así que un salto de línea o un punto agregado dentro de una
+línea siempre se ve al aceptar.
+
+El punto entre números no divide nunca: "555.1234" y "3.5" quedan enteros, y
+"1. Primero" también se respeta como número de lista.
 
 Al volver al texto completo, las líneas se juntan otra vez con el separador del
 modo que se usó: salto de línea, espacio o línea en blanco.

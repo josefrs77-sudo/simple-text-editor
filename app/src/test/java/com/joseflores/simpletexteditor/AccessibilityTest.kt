@@ -99,6 +99,8 @@ class AccessibilityTest {
     fun lasVentanasTienenControlesEtiquetados() {
         start()
         rule.onNode(hasSetTextAction()).performTextReplacement("Uno. Dos.")
+        rule.onNodeWithText("Más opciones").performClick()
+        revisarControles("ventana de más opciones")
         rule.onNodeWithText("Guardar como").performClick()
         revisarControles("ventana de guardar como")
         enLaVentana("Cancelar").performClick()
@@ -121,10 +123,9 @@ class AccessibilityTest {
                 }
             }
         }
-        rule.onNodeWithText("Abrir archivo").assertIsDisplayed()
+        rule.onNodeWithText("Más opciones").assertIsDisplayed()
         rule.onNode(hasSetTextAction()).performTextReplacement("Uno. Dos.")
         rule.onNodeWithText("Dividir").assertIsDisplayed()
-        rule.onNodeWithText("Copiar todo").assertIsDisplayed()
         rule.onNodeWithText("Dividir").performClick()
         rule.onNodeWithText("Aceptar").assertIsDisplayed()
         rule.onNodeWithText("Cancelar").assertIsDisplayed()

@@ -105,22 +105,38 @@ class TextSplitterTest {
 
     @Test
     fun unaLineaConSaltoSeParteEnLineas() {
-        assertEquals(listOf("uno", "dos"), TextSplitter.splitLine("uno\ndos", SplitMode.LINES))
+        assertEquals(listOf("uno", "dos"), TextSplitter.splitLine("uno\ndos"))
     }
 
     @Test
     fun unaLineaConDosOracionesSeParte() {
+        assertEquals(listOf("Uno.", "Dos."), TextSplitter.splitLine("Uno. Dos."))
+    }
+
+    @Test
+    fun unaLineaConSaltosYOracionesSePartePorLasDos() {
         assertEquals(
-            listOf("Uno.", "Dos."),
-            TextSplitter.splitLine("Uno. Dos.", SplitMode.SENTENCES),
+            listOf("uno", "dos.", "tres", "cuatro."),
+            TextSplitter.splitLine("uno\ndos. tres\ncuatro."),
         )
     }
 
     @Test
+    fun losSaltosSeRespetanAunqueHayaLineasVacias() {
+        assertEquals(listOf("uno", "", "dos"), TextSplitter.splitLine("uno\n\ndos"))
+    }
+
+    @Test
+    fun unPuntoEntreNumerosNoParte() {
+        assertEquals(listOf("555.1234"), TextSplitter.splitLine("555.1234"))
+        assertEquals(listOf("3.5 litros"), TextSplitter.splitLine("3.5 litros"))
+    }
+
+    @Test
     fun unaLineaSinNadaQuePartirSeQuedaEntera() {
-        assertEquals(listOf("uno"), TextSplitter.splitLine("uno", SplitMode.LINES))
-        assertEquals(listOf("uno sigue"), TextSplitter.splitLine("uno sigue", SplitMode.SENTENCES))
-        assertEquals(listOf(""), TextSplitter.splitLine("", SplitMode.SENTENCES))
+        assertEquals(listOf("uno"), TextSplitter.splitLine("uno"))
+        assertEquals(listOf("uno sigue"), TextSplitter.splitLine("uno sigue"))
+        assertEquals(listOf(""), TextSplitter.splitLine(""))
     }
 
     @Test

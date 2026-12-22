@@ -60,16 +60,20 @@ object TextSplitter {
     }
 
     /**
-     * Divides one line of the list with the mode in use, so an edit that adds a
-     * line break or a new sentence shows up divided right away.
+     * Divides one line of the list when the user accepts an edit. What the user
+     * wrote wins: the line is cut at every line break, and each piece is also
+     * cut by sentence. It does not depend on the mode the text was divided
+     * with, so adding line breaks or periods inside a line always shows up.
      */
-    fun splitLine(text: String, mode: SplitMode): List<String> {
-        val parts = when (mode) {
-            SplitMode.LINES, SplitMode.AUTOMATIC -> byLines(text)
-            SplitMode.SENTENCES -> bySentences(text)
-            SplitMode.PARAGRAPHS -> byParagraphs(text)
+    fun splitLine(text: String): List<String> {
+        val pieces = byLines(text)
+        return pieces.flatMap { piece ->
+            if (piece.isBlank()) {
+                listOf(piece)
+            } else {
+                bySentences(piece).ifEmpty { listOf(piece) }
+            }
         }
-        return parts.ifEmpty { listOf(text) }
     }
 
     fun byLines(text: String): List<String> =

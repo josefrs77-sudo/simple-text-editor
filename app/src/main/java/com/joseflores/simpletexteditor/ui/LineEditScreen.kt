@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.joseflores.simpletexteditor.R
 
@@ -54,6 +56,9 @@ fun LineEditScreen(
                 .weight(1f),
             label = { Text(stringResource(R.string.linea_label)) },
             textStyle = MaterialTheme.typography.bodyLarge,
+            // Varios renglones: Enter agrega un salto de linea y no cierra nada.
+            singleLine = false,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
         )
         Spacer(Modifier.height(12.dp))
         Row(

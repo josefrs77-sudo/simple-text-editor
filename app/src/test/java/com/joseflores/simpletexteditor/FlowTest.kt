@@ -54,10 +54,11 @@ class FlowTest {
     }
 
     @Test
-    fun yaNoHayBotonPegar() {
+    fun yaNoHayBotonPegarYLasAccionesVivenEnMasOpciones() {
         start()
         rule.onNodeWithText("Pegar").assertDoesNotExist()
-        rule.onNodeWithText("Abrir archivo").assertExists()
+        rule.onNodeWithText("Más opciones").assertExists()
+        rule.onNodeWithText("Copiar todo").assertDoesNotExist()
     }
 
     @Test
@@ -168,7 +169,7 @@ class FlowTest {
         rule.onNodeWithText("2 líneas").assertExists()
 
         rule.onNodeWithText("Agregar línea").performClick()
-        rule.onNodeWithText("Cancelar").performClick()
+        rule.onNodeWithText("Aceptar").performClick()
         rule.onNodeWithText("3 líneas").assertExists()
         rule.onNodeWithText("Deshacer").performClick()
         rule.onNodeWithText("2 líneas").assertExists()
@@ -249,6 +250,7 @@ class FlowTest {
         val clipboard = FakeClipboard("")
         start(clipboard)
         escribir(texto)
+        rule.onNodeWithText("Más opciones").performClick()
         rule.onNodeWithText("Copiar todo").performClick()
         rule.onNodeWithText("Texto copiado").assertExists()
         rule.onNodeWithText("Se copiaron ${texto.length} caracteres al portapapeles.").assertExists()
@@ -260,11 +262,51 @@ class FlowTest {
     fun guardarComoOfreceTextoYWord() {
         start()
         escribir("Hola")
+        rule.onNodeWithText("Más opciones").performClick()
         rule.onNodeWithText("Guardar como").performClick()
         rule.onNodeWithText("Texto (.txt)").assertExists()
         rule.onNodeWithText("Word (.docx)").assertExists()
         enLaVentana("Cancelar").performClick()
         rule.onNodeWithText("Word (.docx)").assertDoesNotExist()
+    }
+
+    @Test
+    fun cancelarUnaLineaNuevaLaQuita() {
+        start()
+        escribir("Uno\nDos")
+        dividir()
+        rule.onNodeWithText("Agregar línea").performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement("555 1234")
+        rule.onNodeWithText("Cancelar").performClick()
+        rule.onNodeWithText("2 líneas").assertExists()
+        rule.onNodeWithText("3 líneas").assertDoesNotExist()
+    }
+
+    @Test
+    fun aceptarUnaLineaNuevaConSaltosLosConvierteEnLineas() {
+        start()
+        escribir("Uno\nDos")
+        dividir()
+        rule.onNodeWithText("Agregar línea").performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement("300\n310")
+        rule.onNodeWithText("Aceptar").performClick()
+        rule.onNodeWithText("4 líneas").assertExists()
+        rule.onNodeWithContentDescription("Línea 3: 300").assertExists()
+        assertEquals(listOf("Uno", "Dos", "300", "310"), viewModel.lines)
+    }
+
+    @Test
+    fun editarUnaLineaConSaltosLosConvierteEnLineas() {
+        start()
+        escribir("Uno. Dos.")
+        dividir()
+        rule.onNodeWithText("2 líneas").assertExists()
+        rule.onNodeWithContentDescription("Línea 1: Uno.").performClick()
+        rule.onNode(hasSetTextAction()).performTextReplacement("300\n310")
+        rule.onNodeWithText("Aceptar").performClick()
+        rule.onNodeWithText("3 líneas").assertExists()
+        rule.onNodeWithContentDescription("Línea 1: 300").assertExists()
+        rule.onNodeWithContentDescription("Línea 2: 310").assertExists()
     }
 
     @Test

@@ -11,6 +11,9 @@ import com.joseflores.simpletexteditor.model.TextSplitter
 /**
  * Holds the whole text, the divided lines, the page of lines being shown, the
  * undo history and the selection of lines.
+ *
+ * It also remembers which lines were created with "Agregar línea" and never
+ * accepted, so Cancel leaves no empty line behind.
  */
 class EditorViewModel : ViewModel() {
 
@@ -18,6 +21,10 @@ class EditorViewModel : ViewModel() {
         private set
 
     var lines by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** True for the lines the user added and has not accepted yet. */
+    var isNew by mutableStateOf<List<Boolean>>(emptyList())
         private set
 
     /** The mode the last division used, to join the lines and to split edits. */
@@ -36,10 +43,12 @@ class EditorViewModel : ViewModel() {
 
     /** The lines as they were when the list was opened, to cancel changes. */
     private var enteredLines: List<String> = emptyList()
+    private var enteredIsNew: List<Boolean> = emptyList()
 
     private data class Snapshot(
         val text: String,
         val lines: List<String>,
+        val isNew: List<Boolean>,
         val usedMode: SplitMode,
     )
 
@@ -60,6 +69,7 @@ class EditorViewModel : ViewModel() {
         record()
         text = value
         lines = emptyList()
+        isNew = emptyList()
         selection = null
         page = 0
     }
@@ -77,7 +87,9 @@ class EditorViewModel : ViewModel() {
         val parts = TextSplitter.split(text, usedMode)
         if (parts.size < 2) return false
         lines = parts
+        isNew = List(parts.size) { false }
         enteredLines = parts
+        enteredIsNew = isNew
         selection = null
         page = 0
         return true
@@ -95,6 +107,7 @@ class EditorViewModel : ViewModel() {
     /** Throws away the changes made in the list and rebuilds the text. */
     fun discardChanges() {
         lines = enteredLines
+        isNew = enteredIsNew
         selection = null
         page = 0
         joinLines()
@@ -104,6 +117,7 @@ class EditorViewModel : ViewModel() {
         val snapshot = history.removeLastOrNull() ?: return false
         text = snapshot.text
         lines = snapshot.lines
+        isNew = snapshot.isNew
         usedMode = snapshot.usedMode
         canUndo = history.isNotEmpty()
         selection = null
@@ -111,40 +125,62 @@ class EditorViewModel : ViewModel() {
         return true
     }
 
-    fun moveLine(from: Int, to: Int) = applyLines(LineOps.move(lines, from, to))
+    fun moveLine(from: Int, to: Int) {
+        val moved = LineOps.move(lines, from, to)
+        if (moved == lines) return
+        val flags = isNew.toMutableList()
+        val flag = flags.removeAt(from)
+        flags.add(to, flag)
+        commit(moved, flags)
+    }
 
-    fun moveUp(index: Int) = applyLines(LineOps.moveUp(lines, index))
+    fun moveUp(index: Int) = moveLine(index, index - 1)
 
-    fun moveDown(index: Int) = applyLines(LineOps.moveDown(lines, index))
+    fun moveDown(index: Int) = moveLine(index, index + 1)
 
-    fun moveToStart(index: Int) = applyLines(LineOps.moveToStart(lines, index))
+    fun moveToStart(index: Int) = moveLine(index, 0)
 
-    fun moveToEnd(index: Int) = applyLines(LineOps.moveToEnd(lines, index))
+    fun moveToEnd(index: Int) = moveLine(index, lines.lastIndex)
 
-    fun delete(index: Int) = applyLines(LineOps.delete(lines, index))
+    fun delete(index: Int) {
+        if (index !in lines.indices) return
+        val flags = isNew.toMutableList().apply { removeAt(index) }
+        commit(LineOps.delete(lines, index), flags)
+    }
 
     /**
-     * Saves the edited line. If the new text brings line breaks, sentence ends
-     * or paragraph breaks for the mode in use, the line is divided right there.
+     * Saves the edited line. What the user wrote wins: the line is divided at
+     * every line break, and each piece is also divided by sentence.
      */
     fun updateLine(index: Int, newText: String) {
         if (index !in lines.indices) return
         val previous = lines[index]
-        if (newText == previous) return
-        record()
-        if (newText.isEmpty() && previous.isNotEmpty()) {
-            lines = LineOps.delete(lines, index)
-            fixPage()
+        if (newText == previous) {
+            markAccepted(index)
             return
         }
-        val parts = TextSplitter.splitLine(newText, usedMode)
-        lines = LineOps.replaceWith(lines, index, parts)
+        val parts = if (newText.isEmpty() && previous.isNotEmpty()) {
+            emptyList()
+        } else {
+            TextSplitter.splitLine(newText)
+        }
+        val flags = isNew.toMutableList().apply { removeAt(index) }
+        repeat(parts.size) { flags.add(index, false) }
+        commit(LineOps.replaceWith(lines, index, parts), flags)
+    }
+
+    /** Removes a line the user added and then cancelled, without leaving a trace. */
+    fun cancelNewLine(index: Int) {
+        if (index !in lines.indices || isNew.getOrElse(index) { false }.not()) return
+        lines = LineOps.delete(lines, index)
+        isNew = isNew.toMutableList().apply { removeAt(index) }
         fixPage()
     }
 
+    fun isNewLine(index: Int): Boolean = isNew.getOrElse(index) { false }
+
     fun addLine(): Int {
-        record()
-        lines = LineOps.add(lines)
+        commit(lines + "", isNew + true)
         page = pageCount - 1
         return lines.lastIndex
     }
@@ -178,10 +214,16 @@ class EditorViewModel : ViewModel() {
 
     fun selectedCount(): Int = selection?.size ?: 0
 
-    private fun applyLines(newLines: List<String>) {
-        if (newLines == lines) return
+    private fun markAccepted(index: Int) {
+        if (index !in isNew.indices || !isNew[index]) return
+        isNew = isNew.toMutableList().apply { this[index] = false }
+    }
+
+    private fun commit(newLines: List<String>, newFlags: List<Boolean>) {
+        if (newLines == lines && newFlags == isNew) return
         record()
         lines = newLines
+        isNew = newFlags
         selection = null
         fixPage()
     }
@@ -192,7 +234,7 @@ class EditorViewModel : ViewModel() {
     }
 
     private fun record() {
-        history.addLast(Snapshot(text, lines, usedMode))
+        history.addLast(Snapshot(text, lines, isNew, usedMode))
         while (history.size > MAX_HISTORY) history.removeFirst()
         canUndo = true
     }

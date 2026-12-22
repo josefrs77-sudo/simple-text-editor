@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.joseflores.simpletexteditor.R
 import com.joseflores.simpletexteditor.model.DocxWriter
+import com.joseflores.simpletexteditor.model.TextDecoder
 import com.joseflores.simpletexteditor.model.TextStatsCalculator
 
 private const val SCREEN_TEXT = 0
@@ -39,6 +40,7 @@ private const val DOCX_MIME =
 
 private sealed interface AppDialog {
     data class Message(val title: String, val message: String) : AppDialog
+    data object MoreOptions : AppDialog
     data object SaveFormat : AppDialog
     data class LineOptions(val index: Int) : AppDialog
     data class DeleteLine(val index: Int) : AppDialog
@@ -92,6 +94,11 @@ fun AppRoot(
         }
     }
 
+    fun cancelLineEdit(index: Int) {
+        if (viewModel.isNewLine(index)) viewModel.cancelNewLine(index)
+        screen = SCREEN_LINES
+    }
+
     fun showLimit() {
         dialog = AppDialog.Message(limitTitle, limitMessage)
     }
@@ -132,7 +139,10 @@ fun AppRoot(
         when {
             viewModel.selection != null -> viewModel.clearSelection()
             screen == SCREEN_LINES -> cancelLines()
-            else -> screen = SCREEN_LINES
+            else -> {
+                val index = editingIndex.coerceIn(0, (viewModel.lines.lastIndex).coerceAtLeast(0))
+                cancelLineEdit(index)
+            }
         }
     }
 
@@ -161,28 +171,8 @@ fun AppRoot(
                             dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
                         }
                     },
-                    onCopyAll = {
-                        clipboard.write(viewModel.text)
-                        dialog = AppDialog.Message(
-                            copiedTitle,
-                            context.getString(
-                                R.string.texto_copiado_mensaje,
-                                viewModel.text.length,
-                            ),
-                        )
-                    },
-                    onShare = {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, viewModel.text)
-                        }
-                        context.startActivity(
-                            Intent.createChooser(intent, context.getString(R.string.compartir)),
-                        )
-                    },
-                    onSaveAs = { dialog = AppDialog.SaveFormat },
-                    onOpenFile = { openLauncher.launch(arrayOf("text/plain")) },
                     onUndo = { viewModel.undo() },
+                    onMoreOptions = { dialog = AppDialog.MoreOptions },
                 )
 
                 SCREEN_LINES -> LinesScreen(
@@ -230,7 +220,7 @@ fun AppRoot(
                                     viewModel.updateLine(index, newText)
                                     screen = SCREEN_LINES
                                 },
-                                onCancel = { screen = SCREEN_LINES },
+                                onCancel = { cancelLineEdit(index) },
                             )
                         }
                     }
@@ -248,6 +238,54 @@ fun AppRoot(
             options = listOf(
                 DialogOption(acceptLabel) { dialog = null },
             ),
+            onDismiss = { dialog = null },
+        )
+
+        AppDialog.MoreOptions -> OptionsDialog(
+            title = stringResource(R.string.mas_opciones),
+            options = buildList {
+                if (viewModel.text.isNotBlank()) {
+                    add(
+                        DialogOption(stringResource(R.string.copiar_todo)) {
+                            clipboard.write(viewModel.text)
+                            dialog = AppDialog.Message(
+                                copiedTitle,
+                                context.getString(
+                                    R.string.texto_copiado_mensaje,
+                                    viewModel.text.length,
+                                ),
+                            )
+                        },
+                    )
+                    add(
+                        DialogOption(stringResource(R.string.compartir)) {
+                            dialog = null
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, viewModel.text)
+                            }
+                            context.startActivity(
+                                Intent.createChooser(
+                                    intent,
+                                    context.getString(R.string.compartir),
+                                ),
+                            )
+                        },
+                    )
+                    add(
+                        DialogOption(stringResource(R.string.guardar_como)) {
+                            dialog = AppDialog.SaveFormat
+                        },
+                    )
+                }
+                add(
+                    DialogOption(stringResource(R.string.abrir_archivo)) {
+                        dialog = null
+                        openLauncher.launch(arrayOf("text/plain"))
+                    },
+                )
+                add(DialogOption(cancelLabel) { dialog = null })
+            },
             onDismiss = { dialog = null },
         )
 
@@ -329,7 +367,7 @@ fun AppRoot(
 
 private fun readText(context: Context, uri: Uri): String? = runCatching {
     context.contentResolver.openInputStream(uri)?.use { stream ->
-        stream.readBytes().toString(Charsets.UTF_8)
+        TextDecoder.decode(stream.readBytes())
     }
 }.getOrNull()
 

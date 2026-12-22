@@ -122,6 +122,67 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun unaLineaConSaltosSeParteAunqueElModoSeaOraciones() {
+        val modelo = EditorViewModel()
+        modelo.writeText("Uno. Dos.")
+        modelo.split()
+        assertEquals(SplitMode.SENTENCES, modelo.usedMode)
+        modelo.updateLine(0, "300\n310\n320")
+        assertEquals(listOf("300", "310", "320", "Dos."), modelo.lines)
+    }
+
+    @Test
+    fun unaLineaConSaltosYOracionesSePartePorLasDos() {
+        val modelo = modeloConLineas("uno\ndos")
+        modelo.updateLine(0, "Hola. Adiós\n320")
+        assertEquals(listOf("Hola.", "Adiós", "320", "dos"), modelo.lines)
+    }
+
+    @Test
+    fun unNumeroSeguidoDePuntoYEspacioNoSeDivide() {
+        val modelo = modeloConLineas()
+        modelo.updateLine(0, "300. 310")
+        assertEquals(listOf("300. 310", "dos"), modelo.lines)
+    }
+
+    @Test
+    fun cancelarUnaLineaNuevaLaQuita() {
+        val modelo = modeloConLineas()
+        val indice = modelo.addLine()
+        assertTrue(modelo.isNewLine(indice))
+        modelo.cancelNewLine(indice)
+        assertEquals(listOf("uno", "dos"), modelo.lines)
+    }
+
+    @Test
+    fun unaLineaAceptadaDejaDeSerNueva() {
+        val modelo = modeloConLineas()
+        val indice = modelo.addLine()
+        modelo.updateLine(indice, "nueva")
+        assertFalse(modelo.isNewLine(indice))
+        modelo.cancelNewLine(indice)
+        assertEquals(listOf("uno", "dos", "nueva"), modelo.lines)
+    }
+
+    @Test
+    fun cancelarUnaLineaDelTextoNoLaQuita() {
+        val modelo = modeloConLineas()
+        assertFalse(modelo.isNewLine(0))
+        modelo.cancelNewLine(0)
+        assertEquals(listOf("uno", "dos"), modelo.lines)
+    }
+
+    @Test
+    fun laMarcaDeNuevaSigueALaLineaCuandoSeMueve() {
+        val modelo = modeloConLineas()
+        val indice = modelo.addLine()
+        modelo.moveToStart(indice)
+        assertTrue(modelo.isNewLine(0))
+        modelo.cancelNewLine(0)
+        assertEquals(listOf("uno", "dos"), modelo.lines)
+    }
+
+    @Test
     fun cancelarNoTocaLaLinea() {
         val modelo = modeloConLineas()
         val antes = modelo.lines

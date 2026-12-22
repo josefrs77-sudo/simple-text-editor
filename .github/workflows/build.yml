@@ -80,10 +80,23 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.3.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.4.0 (build ${{ github.run_number }})
           body: |
             Versión con los cambios que pidió José.
 
+            - Pantalla del texto con menú: el cuadro ocupa casi toda la
+              pantalla, Dividir va solo y ancho completo, y abajo quedan
+              Deshacer y Más opciones. Dentro de Más opciones están Copiar
+              todo, Compartir, Guardar como y Abrir archivo.
+            - Al aceptar una línea, se parte en cada salto de línea y también
+              por oración, sin importar cómo se dividió el texto.
+            - El punto entre números no divide ("555.1234", "3.5").
+            - Cancelar en una línea creada con Agregar línea la quita, para no
+              dejar líneas vacías.
+            - Enter dentro de una línea ya no cierra la ventana: agrega un
+              salto de línea y la línea se parte al aceptar.
+            - Al abrir un archivo se detecta la codificación (UTF-8, UTF-16 o
+              Windows), para que los acentos no salgan como signos raros.
             - Un solo botón Dividir: la app decide si corta por línea, por
               oración o por párrafo.
             - Sin botón Pegar: se usa el pegado de Android o del lector.

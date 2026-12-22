@@ -11,6 +11,7 @@
     <string name="compartir">Compartir</string>
     <string name="guardar_como">Guardar como</string>
     <string name="abrir_archivo">Abrir archivo</string>
+    <string name="mas_opciones">Más opciones</string>
     <string name="deshacer">Deshacer</string>
     <string name="formato_txt">Texto (.txt)</string>
     <string name="formato_docx">Word (.docx)</string>
