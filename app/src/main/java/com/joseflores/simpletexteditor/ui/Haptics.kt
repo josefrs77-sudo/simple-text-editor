@@ -2,8 +2,6 @@ package com.joseflores.simpletexteditor.ui
 
 import android.content.Context
 import android.os.Build
-import androidx.annotation.RequiresApi
-import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -94,29 +92,15 @@ class AndroidHaptics(context: Context) : Haptics {
             } else {
                 VibrationEffect.createWaveform(pattern.durations, -1)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                device.vibrate(effect, attributes())
-            } else {
-                // En Android 12 y anteriores no hay forma de pedir la categoría:
-                // la vibración suena con la intensidad de multimedia.
-                device.vibrate(effect)
-            }
+            // Sin categoría, igual que el plugin de Jieshuo que ya funciona en
+            // el teléfono de José. Si algún día la app tiene que respetar el
+            // modo silencio o la vibración apagada, este es el único lugar
+            // donde hay que cambiar: la llamada con VibrationAttributes y la
+            // categoría USAGE_ACCESSIBILITY (o USAGE_NOTIFICATION_EVENT, que sí
+            // se calla en modo silencio).
+            device.vibrate(effect)
         }
     }
-
-    /**
-     * La categoría con la que se pide la vibración. Es el único lugar donde se
-     * decide si la app respeta los ajustes del teléfono.
-     *
-     * USAGE_ACCESSIBILITY es la única categoría que Android no silencia: suena
-     * aunque el teléfono esté en modo silencio o con la vibración general
-     * apagada. Es a propósito, porque es la señal que le dice a José dónde
-     * está. Si algún día debe callarse en modo silencio, aquí se cambia por
-     * USAGE_NOTIFICATION_EVENT y nada más.
-     */
-    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun attributes(): VibrationAttributes =
-        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ACCESSIBILITY)
 
     override fun divide() = play(HapticPatterns.divide)
 

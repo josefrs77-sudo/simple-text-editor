@@ -7,7 +7,7 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.7.0)
+## Qué trae esta versión (0.8.0)
 
 **Pantalla del texto completo**
 
@@ -42,11 +42,11 @@ recorrer todo el texto a oído para llegar a un pedazo.
   editarla, tres al salir el menú de la pulsación prolongada (que es cuando uno
   se queda sin saber dónde está), y un pulso de medio segundo cuando algo falla.
 
-  Va por la categoría de accesibilidad de Android, que es la única que el
-  sistema no silencia: suena aunque el teléfono esté en modo silencio o con la
-  vibración general apagada. Es a propósito, porque es la señal que dice dónde
-  está uno. Si algún día debe callarse en modo silencio, el cambio es una línea
-  (`HapticSettings`). Si el teléfono no tiene vibrador o no controla la
+  Va por la ruta simple de Android, la misma que usa el plugin de Jieshuo que
+  ya funciona en su teléfono: sin categoría de vibración. Es a propósito, para
+  que sea la señal que dice dónde está uno. Si algún día debe callarse en modo
+  silencio o respetar la vibración apagada, el cambio es una sola llamada (está
+  marcada en `Haptics.kt`). Si el teléfono no tiene vibrador o no controla la
   amplitud, no pasa nada.
 
 **Pantalla de la lista de líneas**
