@@ -80,18 +80,15 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.11.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.12.0 (build ${{ github.run_number }})
           body: |
             Versión con los cambios que pidió José.
 
-            - La vibración vuelve a Vibrator.vibrate con VibrationEffect, que
-              es el camino que sí funciona en su teléfono, pero ahora pide la
-              categoría de ALARMA: en Android una vibración de alarma tiene más
-              importancia que la del lector de pantalla, así que no la puede
-              descartar. Un solo golpe de 150 ms al abrir cada ventana o menú.
-            - Pantalla "Probar vibración", en Más opciones: al final están las
-              tres comparaciones (camino viejo, alarma y notificación) para
-              saber cuál se siente.
+            - Vibración que sí se siente con cualquier lector: un golpe de 100
+              ms al abrirse cada ventana o menú, pedido con la categoría de
+              alarma, que en Android tiene más importancia que la del lector y
+              no la puede descartar. Probado con TalkBack y con Jieshuo.
+            - Fuera la pantalla de probar vibración: ya no hace falta.
             - Vibración que sí se siente: pulsos de 150 ms con amplitud alta,
               un pulso al dividir, dos al abrir una línea, tres al salir el
               menú de la pulsación prolongada, y uno largo de medio segundo

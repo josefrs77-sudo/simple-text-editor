@@ -43,12 +43,7 @@ class FlowTest {
         viewModel = EditorViewModel()
         rule.setContent {
             SimpleTextEditorTheme {
-                AppRoot(
-                    clipboard = clipboard,
-                    viewModel = viewModel,
-                    haptics = haptics,
-                    openDelayMillis = 0,
-                )
+                AppRoot(clipboard = clipboard, viewModel = viewModel, haptics = haptics)
             }
         }
     }
@@ -422,91 +417,6 @@ class FlowTest {
         enLaVentana("Eliminar").performClick()
         rule.onNodeWithText("Palabras: 0, caracteres: 0, líneas: 0").assertExists()
         assertTrue(viewModel.lines.isEmpty())
-    }
-
-    @Test
-    fun laPantallaDeProbarVibracionOfreceLasOpcionesDelSistema() {
-        start()
-        rule.onNodeWithText("Más opciones").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        enLaVentana("Probar vibración").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        for (numero in 1..11) {
-            rule.onNodeWithContentDescription("Opción $numero:", substring = true).assertExists()
-        }
-        rule.onNodeWithContentDescription(
-            "Opción 1: la pulsación prolongada del sistema, botón",
-        ).assertExists()
-        rule.onNodeWithContentDescription(
-            "Opción 6: una confirmación del sistema, botón",
-        ).assertExists()
-        rule.onNodeWithContentDescription(
-            "Opción 8: 150 milisegundos por el camino viejo, botón",
-        ).assertExists()
-        rule.onNodeWithContentDescription(
-            "Opción 9: 150 milisegundos con categoría de alarma, el que usa la app ahora, botón",
-        ).assertExists()
-        rule.onNodeWithContentDescription(
-            "Opción 10: 150 milisegundos con categoría de notificación, botón",
-        ).assertExists()
-        rule.onNodeWithContentDescription(
-            "Opción 11: 150 milisegundos con alarma y un cuarto de segundo de retraso, botón",
-        ).assertExists()
-        rule.onNodeWithContentDescription("Opción 12:", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun cadaOpcionPideSuConstanteDelSistema() {
-        val haptics = FakeHaptics()
-        start(haptics = haptics)
-        rule.onNodeWithText("Más opciones").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        enLaVentana("Probar vibración").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        rule.onNodeWithContentDescription(
-            "Opción 1: la pulsación prolongada del sistema, botón",
-        ).performScrollTo().performClick()
-        rule.onNodeWithContentDescription(
-            "Opción 6: una confirmación del sistema, botón",
-        ).performScrollTo().performClick()
-        rule.onNodeWithContentDescription(
-            "Opción 9: 150 milisegundos con categoría de alarma, el que usa la app ahora, botón",
-        ).performScrollTo().performClick()
-        assertEquals(
-            listOf(
-                "open",
-                "open",
-                "constante:${HapticFeedbackConstants.LONG_PRESS}",
-                "constante:${HapticFeedbackConstants.CONFIRM}",
-                "vibrar:ALARM",
-            ),
-            haptics.llamadas,
-        )
-    }
-
-    @Test
-    fun laPantallaDiceSiHayLectorConExploracionTactil() {
-        start()
-        rule.onNodeWithText("Más opciones").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        enLaVentana("Probar vibración").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        rule.onNodeWithText(
-            "Lector con exploración táctil: desactivada. Android",
-            substring = true,
-        ).assertExists()
-    }
-
-    @Test
-    fun volverRegresaAlTexto() {
-        start()
-        rule.onNodeWithText("Más opciones").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        enLaVentana("Probar vibración").performClick()
-        rule.mainClock.advanceTimeBy(400)
-        rule.onNodeWithText("Volver").performScrollTo().performClick()
-        rule.onNodeWithText("Más opciones").assertExists()
-        rule.onNodeWithContentDescription("Opción 1:", substring = true).assertDoesNotExist()
     }
 
     @Test

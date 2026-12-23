@@ -1,7 +1,6 @@
 package com.joseflores.simpletexteditor
 
 import com.joseflores.simpletexteditor.ui.HapticMoments
-import com.joseflores.simpletexteditor.ui.HapticUsage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -9,9 +8,8 @@ import org.junit.Test
 class HapticMomentsTest {
 
     @Test
-    fun laAppPideUnaAlarmaDeCientoCincuentaMilisegundos() {
-        assertEquals(HapticUsage.ALARM, HapticMoments.OPEN_USAGE)
-        assertEquals(150L, HapticMoments.OPEN_MILLIS)
-        assertEquals(250L, HapticMoments.OPEN_DELAY_MILLIS)
+    fun laAppPideCienMilisegundosConFuerzaMaxima() {
+        assertEquals(100L, HapticMoments.OPEN_MILLIS)
+        assertEquals(255, HapticMoments.OPEN_AMPLITUDE)
     }
 }

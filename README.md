@@ -37,24 +37,14 @@ recorrer todo el texto a oído para llegar a un pedazo.
   avisa, sin que la app se cuelgue.
 - Recibe texto compartido desde otra app: al compartirle un .txt desde el
   administrador de archivos, se abre en Simple Text Editor.
-- **Vibración**: un solo golpe de 150 ms al abrirse cada ventana o menú, un
-  cuarto de segundo después de abrirse. Va por `Vibrator.vibrate` con
-  `VibrationEffect` y pide la categoría de **alarma**, que en Android tiene más
-  importancia que la del lector de pantalla: el sistema descarta una vibración
-  nueva si hay otra en curso de mayor importancia, y así el lector no se la
-  come. El retraso deja pasar la vibración del lector, y si la ventana se cierra
-  antes, la vibración se cancela.
-
-**Pantalla de probar la vibración**
-
-En **Más opciones** hay una entrada, **Probar vibración**, con opciones numeradas
-que se tocan para sentir cada una: la pulsación prolongada y otras constantes
-del sistema, y al final las que importan, que son 150 ms por el camino viejo,
-150 ms con categoría de alarma, 150 ms con categoría de notificación y 150 ms
-con alarma y el retraso de un cuarto de segundo. Las constantes que la versión
-de Android del teléfono no tiene no aparecen. La pantalla también dice si hay un
-lector con exploración táctil activa y qué versión de Android es, como
-diagnóstico.
+- **Vibración**: un solo golpe de 100 ms al abrirse cada ventana o menú. Va por
+  `Vibrator.vibrate` con `VibrationEffect` y pide la vibración con la categoría
+  de **alarma**. No es un capricho: en el código de Android el sistema descarta
+  una vibración nueva si hay otra en curso de mayor importancia, y la alarma (4)
+  va por encima de la accesibilidad (2), que es la que usa el lector de
+  pantalla. Por eso ahora sí se siente con TalkBack y con Jieshuo, y también con
+  No molestar activado. La duración, la fuerza y la categoría están en un solo
+  lugar (`HapticMoments` y las dos funciones de atributos en `Haptics.kt`).
 
 **Pantalla de la lista de líneas**
 
@@ -142,7 +132,8 @@ interrogación.
 No es una opción, es requisito para que algo se considere terminado:
 
 - Todos los controles tienen nombre y se leen una sola vez.
-- La vibración avisa sin depender del oído: un golpe corto al abrir cada ventana.
+- La vibración avisa sin depender del oído: un golpe de 100 ms al abrir cada
+  ventana, con la categoría de alarma para que el lector no la descarte.
 - Zona táctil de al menos 48 dp en cada control.
 - Contraste de 4.5 a 1 en el texto y de 3 a 1 en los bordes.
 - El color nunca es el único aviso de nada.

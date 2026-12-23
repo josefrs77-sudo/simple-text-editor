@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.delay
 import com.joseflores.simpletexteditor.R
 import com.joseflores.simpletexteditor.model.DocxWriter
 import com.joseflores.simpletexteditor.model.DocumentRead
@@ -35,7 +34,6 @@ import com.joseflores.simpletexteditor.model.PdfWriter
 private const val SCREEN_TEXT = 0
 private const val SCREEN_LINES = 1
 private const val SCREEN_LINE = 2
-private const val SCREEN_VIBRATION = 3
 
 private const val DOCX_MIME =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -65,7 +63,6 @@ fun AppRoot(
     haptics: Haptics = rememberAndroidHaptics(),
     incomingText: String? = null,
     onIncomingHandled: () -> Unit = {},
-    openDelayMillis: Long = HapticMoments.OPEN_DELAY_MILLIS,
 ) {
     var screen by rememberSaveable { mutableIntStateOf(SCREEN_TEXT) }
     var editingIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -112,12 +109,7 @@ fun AppRoot(
         val currentDialog = dialog
         val screenChanged = screen != lastScreen
         val dialogOpened = currentDialog != null && currentDialog != lastDialog
-        if (screenChanged || dialogOpened) {
-            // El retraso deja pasar la vibración del lector; si la ventana se
-            // cierra antes, este efecto se cancela y no vibra.
-            delay(openDelayMillis)
-            haptics.open()
-        }
+        if (screenChanged || dialogOpened) haptics.open()
         lastScreen = screen
         lastDialog = currentDialog
     }
@@ -230,7 +222,6 @@ fun AppRoot(
     BackHandler(enabled = screen != SCREEN_TEXT || viewModel.selection != null) {
         when {
             viewModel.selection != null -> viewModel.clearSelection()
-            screen == SCREEN_VIBRATION -> screen = SCREEN_TEXT
             screen == SCREEN_LINES -> cancelLines()
             else -> {
                 val index = editingIndex.coerceIn(0, (viewModel.lines.lastIndex).coerceAtLeast(0))
@@ -302,11 +293,6 @@ fun AppRoot(
                     onEndSelection = { viewModel.clearSelection() },
                     onAccept = { acceptLines() },
                     onCancel = { cancelLines() },
-                )
-
-                SCREEN_VIBRATION -> VibrationTestScreen(
-                    onPlay = { test -> haptics.play(test) },
-                    onBack = { screen = SCREEN_TEXT },
                 )
 
                 else -> {
@@ -406,12 +392,6 @@ fun AppRoot(
                         },
                     )
                 }
-                add(
-                    DialogOption(stringResource(R.string.probar_vibracion)) {
-                        dialog = null
-                        screen = SCREEN_VIBRATION
-                    },
-                )
                 add(DialogOption(cancelLabel) { dialog = null })
             },
             onDismiss = { dialog = null },
