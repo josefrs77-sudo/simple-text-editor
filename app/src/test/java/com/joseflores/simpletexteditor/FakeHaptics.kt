@@ -15,7 +15,7 @@ class FakeHaptics : Haptics {
         llamadas.add(
             when (test) {
                 is VibrationTest.Constant -> "constante:${test.id}"
-                VibrationTest.Direct -> "directo"
+                is VibrationTest.Vibrate -> "vibrar:${test.usage.name}"
             },
         )
     }

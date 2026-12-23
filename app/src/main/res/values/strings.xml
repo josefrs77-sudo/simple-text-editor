@@ -75,7 +75,7 @@
     <string name="demasiado_mensaje">El texto tiene %1$d caracteres y pasarlo así de una vez puede fallar en Android. Guárdalo como archivo (txt, Word o PDF) y compártelo desde ahí.</string>
     <string name="empezar_de_nuevo">Empezar de nuevo</string>
     <string name="probar_vibracion">Probar vibración</string>
-    <string name="probar_vibracion_pista">Toca cada opción para sentirla. Las dos últimas son el camino viejo y el efecto que usa la app ahora.</string>
+    <string name="probar_vibracion_pista">Toca cada opción para sentirla. Las últimas cuatro son las que importan: camino viejo, alarma, notificación y alarma con retraso.</string>
     <string name="vibracion_opcion">Opción %1$d: %2$s, botón</string>
     <string name="vibracion_long_press">la pulsación prolongada del sistema</string>
     <string name="vibracion_virtual_key">un clic de tecla del sistema</string>
@@ -86,7 +86,9 @@
     <string name="vibracion_gesture_end">el final de un gesto del sistema</string>
     <string name="vibracion_toggle_on">un interruptor que se enciende</string>
     <string name="vibracion_directo">150 milisegundos por el camino viejo</string>
-    <string name="vibracion_app_ahora">el efecto que usa la app ahora</string>
+    <string name="vibracion_alarma">150 milisegundos con categoría de alarma, el que usa la app ahora</string>
+    <string name="vibracion_notificacion">150 milisegundos con categoría de notificación</string>
+    <string name="vibracion_alarma_retraso">150 milisegundos con alarma y un cuarto de segundo de retraso</string>
     <string name="exploracion_tactil">Lector con exploración táctil: %1$s. Android %2$s.</string>
     <string name="exploracion_activada">activada</string>
     <string name="exploracion_desactivada">desactivada</string>

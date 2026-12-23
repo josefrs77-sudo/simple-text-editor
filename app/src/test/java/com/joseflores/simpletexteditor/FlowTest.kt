@@ -43,7 +43,12 @@ class FlowTest {
         viewModel = EditorViewModel()
         rule.setContent {
             SimpleTextEditorTheme {
-                AppRoot(clipboard = clipboard, viewModel = viewModel, haptics = haptics)
+                AppRoot(
+                    clipboard = clipboard,
+                    viewModel = viewModel,
+                    haptics = haptics,
+                    openDelayMillis = 0,
+                )
             }
         }
     }
@@ -423,8 +428,10 @@ class FlowTest {
     fun laPantallaDeProbarVibracionOfreceLasOpcionesDelSistema() {
         start()
         rule.onNodeWithText("Más opciones").performClick()
+        rule.mainClock.advanceTimeBy(400)
         enLaVentana("Probar vibración").performClick()
-        for (numero in 1..9) {
+        rule.mainClock.advanceTimeBy(400)
+        for (numero in 1..11) {
             rule.onNodeWithContentDescription("Opción $numero:", substring = true).assertExists()
         }
         rule.onNodeWithContentDescription(
@@ -437,9 +444,15 @@ class FlowTest {
             "Opción 8: 150 milisegundos por el camino viejo, botón",
         ).assertExists()
         rule.onNodeWithContentDescription(
-            "Opción 9: el efecto que usa la app ahora, botón",
+            "Opción 9: 150 milisegundos con categoría de alarma, el que usa la app ahora, botón",
         ).assertExists()
-        rule.onNodeWithContentDescription("Opción 10:", substring = true).assertDoesNotExist()
+        rule.onNodeWithContentDescription(
+            "Opción 10: 150 milisegundos con categoría de notificación, botón",
+        ).assertExists()
+        rule.onNodeWithContentDescription(
+            "Opción 11: 150 milisegundos con alarma y un cuarto de segundo de retraso, botón",
+        ).assertExists()
+        rule.onNodeWithContentDescription("Opción 12:", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -447,7 +460,9 @@ class FlowTest {
         val haptics = FakeHaptics()
         start(haptics = haptics)
         rule.onNodeWithText("Más opciones").performClick()
+        rule.mainClock.advanceTimeBy(400)
         enLaVentana("Probar vibración").performClick()
+        rule.mainClock.advanceTimeBy(400)
         rule.onNodeWithContentDescription(
             "Opción 1: la pulsación prolongada del sistema, botón",
         ).performScrollTo().performClick()
@@ -455,7 +470,7 @@ class FlowTest {
             "Opción 6: una confirmación del sistema, botón",
         ).performScrollTo().performClick()
         rule.onNodeWithContentDescription(
-            "Opción 9: el efecto que usa la app ahora, botón",
+            "Opción 9: 150 milisegundos con categoría de alarma, el que usa la app ahora, botón",
         ).performScrollTo().performClick()
         assertEquals(
             listOf(
@@ -463,7 +478,7 @@ class FlowTest {
                 "open",
                 "constante:${HapticFeedbackConstants.LONG_PRESS}",
                 "constante:${HapticFeedbackConstants.CONFIRM}",
-                "constante:${HapticFeedbackConstants.LONG_PRESS}",
+                "vibrar:ALARM",
             ),
             haptics.llamadas,
         )
@@ -473,7 +488,9 @@ class FlowTest {
     fun laPantallaDiceSiHayLectorConExploracionTactil() {
         start()
         rule.onNodeWithText("Más opciones").performClick()
+        rule.mainClock.advanceTimeBy(400)
         enLaVentana("Probar vibración").performClick()
+        rule.mainClock.advanceTimeBy(400)
         rule.onNodeWithText(
             "Lector con exploración táctil: desactivada. Android",
             substring = true,
@@ -484,7 +501,9 @@ class FlowTest {
     fun volverRegresaAlTexto() {
         start()
         rule.onNodeWithText("Más opciones").performClick()
+        rule.mainClock.advanceTimeBy(400)
         enLaVentana("Probar vibración").performClick()
+        rule.mainClock.advanceTimeBy(400)
         rule.onNodeWithText("Volver").performScrollTo().performClick()
         rule.onNodeWithText("Más opciones").assertExists()
         rule.onNodeWithContentDescription("Opción 1:", substring = true).assertDoesNotExist()
@@ -497,7 +516,6 @@ class FlowTest {
         escribir("Uno\nDos")
         assertEquals(emptyList<String>(), haptics.llamadas)
         dividir()
-        rule.waitForIdle()
         rule.onNodeWithText("2 líneas").assertExists()
         assertEquals(listOf("open"), haptics.llamadas)
     }
@@ -509,7 +527,6 @@ class FlowTest {
         escribir("Uno\nDos")
         dividir()
         rule.onNodeWithContentDescription("Línea 1: Uno").performClick()
-        rule.waitForIdle()
         rule.onNodeWithText("Editar línea 1").assertExists()
         assertEquals(listOf("open", "open"), haptics.llamadas)
     }
@@ -534,11 +551,9 @@ class FlowTest {
         escribir("Uno\nDos")
         dividir()
         rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
-        rule.waitForIdle()
         rule.onNodeWithText("Mover abajo").assertExists()
         assertEquals(listOf("open", "open"), haptics.llamadas)
         enLaVentana("Borrar").performClick()
-        rule.waitForIdle()
         rule.onNodeWithText("¿Seguro que quieres borrar la línea 1?", substring = true)
             .assertExists()
         assertEquals(listOf("open", "open", "open"), haptics.llamadas)

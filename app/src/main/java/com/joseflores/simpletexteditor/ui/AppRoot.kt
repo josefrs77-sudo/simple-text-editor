@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 import com.joseflores.simpletexteditor.R
 import com.joseflores.simpletexteditor.model.DocxWriter
 import com.joseflores.simpletexteditor.model.DocumentRead
@@ -64,6 +65,7 @@ fun AppRoot(
     haptics: Haptics = rememberAndroidHaptics(),
     incomingText: String? = null,
     onIncomingHandled: () -> Unit = {},
+    openDelayMillis: Long = HapticMoments.OPEN_DELAY_MILLIS,
 ) {
     var screen by rememberSaveable { mutableIntStateOf(SCREEN_TEXT) }
     var editingIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -110,7 +112,12 @@ fun AppRoot(
         val currentDialog = dialog
         val screenChanged = screen != lastScreen
         val dialogOpened = currentDialog != null && currentDialog != lastDialog
-        if (screenChanged || dialogOpened) haptics.open()
+        if (screenChanged || dialogOpened) {
+            // El retraso deja pasar la vibración del lector; si la ventana se
+            // cierra antes, este efecto se cancela y no vibra.
+            delay(openDelayMillis)
+            haptics.open()
+        }
         lastScreen = screen
         lastDialog = currentDialog
     }

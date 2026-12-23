@@ -96,13 +96,28 @@ fun VibrationTestScreen(
         add(
             Opcion(
                 stringResource(R.string.vibracion_directo),
-                VibrationTest.Direct,
+                VibrationTest.Vibrate(HapticUsage.NONE),
             ),
         )
         add(
             Opcion(
-                stringResource(R.string.vibracion_app_ahora),
-                VibrationTest.Constant(HapticMoments.OPEN),
+                stringResource(R.string.vibracion_alarma),
+                VibrationTest.Vibrate(HapticUsage.ALARM),
+            ),
+        )
+        add(
+            Opcion(
+                stringResource(R.string.vibracion_notificacion),
+                VibrationTest.Vibrate(HapticUsage.NOTIFICATION),
+            ),
+        )
+        add(
+            Opcion(
+                stringResource(R.string.vibracion_alarma_retraso),
+                VibrationTest.Vibrate(
+                    HapticUsage.ALARM,
+                    HapticMoments.OPEN_DELAY_MILLIS,
+                ),
             ),
         )
     }

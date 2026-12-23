@@ -1,31 +1,35 @@
 package com.joseflores.simpletexteditor.ui
 
+import android.content.Context
+import android.media.AudioAttributes
 import android.os.Build
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.accessibility.AccessibilityManager
+import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
 
 /**
- * La vibración de la app: un toque distinto en cada caso, para saber dónde está
- * uno sin depender del oído.
+ * La vibración de la app: un solo golpe corto al abrirse una ventana o un menú.
  *
- * Va por View.performHapticFeedback, el camino del sistema, y no por
- * Vibrator.vibrate. La razón está en el código de Android: por este camino el
- * sistema reproduce el efecto ya afinado del teléfono para esa constante
- * (HapticFeedbackVibrationProvider), y además es el único camino que atraviesa
- * cuando un lector de pantalla está vibrando, porque su vibración es de
- * importancia mayor y el sistema descarta la de la app (VibratorManagerService).
- * El camino de Vibrator.vibrate es el que nunca se sintió en su teléfono.
+ * Va por Vibrator.vibrate con VibrationEffect, que es el camino que sí funciona
+ * en el teléfono de José sin lector, y pide la vibración con la categoría de
+ * ALARMA. La razón está en el código de Android (VibratorManagerService): el
+ * sistema descarta una vibración nueva si hay otra en curso de mayor
+ * importancia, y la tabla es timbre 5, alarma 4, notificación 3, accesibilidad
+ * 2, hardware 1, tacto 0. El lector de pantalla vibra con accesibilidad (2), así
+ * que una alarma (4) no la pueden comer.
  */
 interface Haptics {
     /**
      * Al abrirse una ventana o un menú. Es el único momento en que la app
-     * vibra: así el aviso llega cuando ya se está en la ventana nueva y no
-     * compite con el toque del lector en el mismo instante.
+     * vibra: el aviso llega cuando ya se está en la ventana nueva.
      */
     fun open()
 
@@ -33,29 +37,39 @@ interface Haptics {
     fun play(test: VibrationTest)
 }
 
+/** Con qué categoría se pide una vibración. */
+enum class HapticUsage {
+    /** Categoría de alarma: la más importante que puede pedir una app normal. */
+    ALARM,
+
+    /** Categoría de notificación. */
+    NOTIFICATION,
+
+    /** Sin categoría, como lo hacía la app antes. */
+    NONE,
+}
+
 /** Una vibración de prueba, de la pantalla de calibración. */
 sealed interface VibrationTest {
     /** Una constante del sistema, como LONG_PRESS o CONFIRM. */
     data class Constant(val id: Int) : VibrationTest
 
-    /** El camino viejo: Vibrator.vibrate a secas, para comparar. */
-    data object Direct : VibrationTest
+    /** Un golpe de 150 ms con la categoría indicada, con retraso opcional. */
+    data class Vibrate(val usage: HapticUsage, val delayMillis: Long = 0L) : VibrationTest
 }
 
-/**
- * Qué constante del sistema usa cada momento, en un solo lugar.
- *
- * Es también el lugar donde se cambia si algún día la vibración deja de darse
- * al pulsar el botón y se da al abrirse la ventana o el menú: el efecto que se
- * siente es este, y solo cambia dónde se llama.
- */
+/** Lo que usa la app al abrir una ventana. En un solo lugar, para poder cambiarlo. */
 object HapticMoments {
+    const val OPEN_MILLIS = 150L
+
     /**
-     * LONG_PRESS es el efecto que ya está confirmado en el teléfono de José:
-     * es el que se siente al mantener presionada una línea. Si la pantalla de
-     * prueba deja elegir otro, se cambia solo esta línea.
+     * La vibración llega un cuarto de segundo después de abrirse la ventana, a
+     * propósito: así la del lector de pantalla ya terminó y no compiten. Si se
+     * sube mucho más, se siente desconectada del toque.
      */
-    const val OPEN = HapticFeedbackConstants.LONG_PRESS
+    const val OPEN_DELAY_MILLIS = 250L
+
+    val OPEN_USAGE = HapticUsage.ALARM
 }
 
 /** Para cuando no hay vibración disponible. */
@@ -64,66 +78,97 @@ object SilentHaptics : Haptics {
     override fun play(test: VibrationTest) = Unit
 }
 
-/** La vibración del sistema, pedida desde la vista de la pantalla. */
-class ViewHaptics(private val view: View) : Haptics {
+/** La vibración del teléfono. */
+class AndroidHaptics(private val view: View) : Haptics {
 
-    /**
-     * Las banderas: siempre se ignora el ajuste de la vista. La de ignorar el
-     * ajuste global del teléfono solo se manda en Android 12 y abajo, porque
-     * desde Android 13 el sistema la ignora para las apps normales.
-     */
-    private fun flags(): Int =
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
-            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING or
-                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+    private val vibrator: Vibrator? = runCatching {
+        val context: Context = view.context
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)
+            (manager as? VibratorManager)?.defaultVibrator
         } else {
-            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
+    }.getOrNull()
 
-    private fun perform(constant: Int) {
-        runCatching { view.performHapticFeedback(constant, flags()) }
-    }
-
-    override fun open() = perform(HapticMoments.OPEN)
+    override fun open() = vibrate(HapticMoments.OPEN_MILLIS, HapticMoments.OPEN_USAGE)
 
     override fun play(test: VibrationTest) {
         when (test) {
             is VibrationTest.Constant -> perform(test.id)
-            VibrationTest.Direct -> directVibrate()
+            is VibrationTest.Vibrate -> {
+                if (test.delayMillis > 0L) {
+                    runCatching {
+                        view.postDelayed({ vibrate(150L, test.usage) }, test.delayMillis)
+                    }
+                } else {
+                    vibrate(150L, test.usage)
+                }
+            }
         }
     }
 
-    /** El camino viejo, solo para la pantalla de prueba. */
-    private fun directVibrate() {
+    /** Un golpe con la categoría pedida. */
+    private fun vibrate(millis: Long, usage: HapticUsage) {
+        val device = vibrator ?: return
         runCatching {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val manager = view.context.getSystemService(
-                    android.content.Context.VIBRATOR_MANAGER_SERVICE,
-                ) as? android.os.VibratorManager
-                manager?.defaultVibrator
+            if (!device.hasVibrator()) return
+            val effect = VibrationEffect.createOneShot(millis, 255)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                device.vibrate(effect, vibrationAttributes(usage))
             } else {
                 @Suppress("DEPRECATION")
-                view.context.getSystemService(android.content.Context.VIBRATOR_SERVICE)
-                    as? android.os.Vibrator
+                device.vibrate(effect, audioAttributes(usage))
             }
-            if (vibrator == null || !vibrator.hasVibrator()) return
-            vibrator.vibrate(VibrationEffect.createOneShot(150, 255))
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun vibrationAttributes(usage: HapticUsage): VibrationAttributes =
+        VibrationAttributes.createForUsage(
+            when (usage) {
+                HapticUsage.ALARM -> VibrationAttributes.USAGE_ALARM
+                HapticUsage.NOTIFICATION -> VibrationAttributes.USAGE_NOTIFICATION
+                HapticUsage.NONE -> VibrationAttributes.USAGE_UNKNOWN
+            },
+        )
+
+    /** En Android 12 y abajo la categoría se pide con AudioAttributes. */
+    private fun audioAttributes(usage: HapticUsage): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(
+                when (usage) {
+                    HapticUsage.ALARM -> AudioAttributes.USAGE_ALARM
+                    HapticUsage.NOTIFICATION -> AudioAttributes.USAGE_NOTIFICATION
+                    HapticUsage.NONE -> AudioAttributes.USAGE_UNKNOWN
+                },
+            )
+            .build()
+
+    /** El camino del sistema, solo para la pantalla de prueba. */
+    private fun perform(constant: Int) {
+        runCatching {
+            val flags = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING or
+                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+            } else {
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            }
+            view.performHapticFeedback(constant, flags)
+        }
+    }
 }
 
 /** La vibración del teléfono, atada a la vista de la pantalla. */
 @Composable
 fun rememberAndroidHaptics(): Haptics {
     val view = LocalView.current
-    return remember(view) { ViewHaptics(view) }
+    return remember(view) { AndroidHaptics(view) }
 }
 
 /** Si un lector de pantalla tiene la exploración táctil encendida. Solo para mostrar. */
 fun touchExplorationEnabled(view: View): Boolean = runCatching {
-    val manager = view.context.getSystemService(
-        android.content.Context.ACCESSIBILITY_SERVICE,
-    ) as? AccessibilityManager
+    val manager = view.context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
     manager?.isTouchExplorationEnabled == true
 }.getOrDefault(false)

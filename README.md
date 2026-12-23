@@ -37,30 +37,24 @@ recorrer todo el texto a oído para llegar a un pedazo.
   avisa, sin que la app se cuelgue.
 - Recibe texto compartido desde otra app: al compartirle un .txt desde el
   administrador de archivos, se abre en Simple Text Editor.
-- **Vibración** distinta en cada momento, con pulsos de 150 ms y amplitud alta
-  para que sí se sienta: un pulso al dividir, dos al abrir una línea para
-  editarla, tres al salir el menú de la pulsación prolongada (que es cuando uno
-  se queda sin saber dónde está), y un pulso de medio segundo cuando algo falla.
-
-  Va por el camino del sistema (`View.performHapticFeedback`), el mismo de la
-  pulsación prolongada que ya se siente: el sistema reproduce el efecto afinado
-  del teléfono y no descarta la vibración cuando el lector de pantalla está
-  vibrando con la categoría de accesibilidad, que tiene más importancia. El
-  camino viejo (`Vibrator.vibrate`) se quedó solo como comparación en la
-  pantalla de prueba.
+- **Vibración**: un solo golpe de 150 ms al abrirse cada ventana o menú, un
+  cuarto de segundo después de abrirse. Va por `Vibrator.vibrate` con
+  `VibrationEffect` y pide la categoría de **alarma**, que en Android tiene más
+  importancia que la del lector de pantalla: el sistema descarta una vibración
+  nueva si hay otra en curso de mayor importancia, y así el lector no se la
+  come. El retraso deja pasar la vibración del lector, y si la ventana se cierra
+  antes, la vibración se cancela.
 
 **Pantalla de probar la vibración**
 
 En **Más opciones** hay una entrada, **Probar vibración**, con opciones numeradas
-que se tocan para sentir cada una. Todas van por el camino del sistema
-(`performHapticFeedback`): la pulsación prolongada, el clic de tecla, el clic de
-contexto, el tic de reloj, el toque de teclado y, en Android 11 o más, la
-confirmación y el final de un gesto; en Android 14 o más, el interruptor que se
-enciende. La última opción es el camino viejo (`Vibrator.vibrate`), para
-comparar. Las constantes que la versión de Android del teléfono no tiene no
-aparecen, así que la lista cambia de largo según el equipo. La pantalla también
-dice si hay un lector con exploración táctil activa y qué versión de Android es,
-como diagnóstico.
+que se tocan para sentir cada una: la pulsación prolongada y otras constantes
+del sistema, y al final las que importan, que son 150 ms por el camino viejo,
+150 ms con categoría de alarma, 150 ms con categoría de notificación y 150 ms
+con alarma y el retraso de un cuarto de segundo. Las constantes que la versión
+de Android del teléfono no tiene no aparecen. La pantalla también dice si hay un
+lector con exploración táctil activa y qué versión de Android es, como
+diagnóstico.
 
 **Pantalla de la lista de líneas**
 
@@ -148,7 +142,7 @@ interrogación.
 No es una opción, es requisito para que algo se considere terminado:
 
 - Todos los controles tienen nombre y se leen una sola vez.
-- La vibración avisa sin depender del oído: cada momento tiene su patrón.
+- La vibración avisa sin depender del oído: un golpe corto al abrir cada ventana.
 - Zona táctil de al menos 48 dp en cada control.
 - Contraste de 4.5 a 1 en el texto y de 3 a 1 en los bordes.
 - El color nunca es el único aviso de nada.
