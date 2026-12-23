@@ -1,5 +1,6 @@
 package com.joseflores.simpletexteditor
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -353,37 +354,6 @@ class FlowTest {
     }
 
     @Test
-    fun vibraAlDividirYAlAbrirUnaLinea() {
-        val haptics = FakeHaptics()
-        start(haptics = haptics)
-        escribir("Uno\nDos")
-        dividir()
-        assertEquals(listOf("divide"), haptics.llamadas)
-        rule.onNodeWithContentDescription("Línea 1: Uno").performClick()
-        assertEquals(listOf("divide", "openLine"), haptics.llamadas)
-    }
-
-    @Test
-    fun vibraDistintoCuandoSaleElMenuDeLaLinea() {
-        val haptics = FakeHaptics()
-        start(haptics = haptics)
-        escribir("Uno\nDos")
-        dividir()
-        rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
-        assertEquals(listOf("divide", "menu"), haptics.llamadas)
-    }
-
-    @Test
-    fun vibraCuandoAlgoFalla() {
-        val haptics = FakeHaptics()
-        start(haptics = haptics)
-        escribir("sin donde dividir")
-        dividir()
-        assertEquals(listOf("failure"), haptics.llamadas)
-        enLaVentana("No se pudo dividir").assertExists()
-    }
-
-    @Test
     fun guardarComoOfrecePdf() {
         start()
         escribir("Uno. Dos.")
@@ -450,35 +420,64 @@ class FlowTest {
     }
 
     @Test
-    fun laPantallaDeProbarVibracionTieneSieteOpcionesNumeradas() {
+    fun laPantallaDeProbarVibracionOfreceLasOpcionesDelSistema() {
         start()
         rule.onNodeWithText("Más opciones").performClick()
         enLaVentana("Probar vibración").performClick()
-        for (numero in 1..7) {
+        for (numero in 1..9) {
             rule.onNodeWithContentDescription("Opción $numero:", substring = true).assertExists()
         }
-        rule.onNodeWithContentDescription("Opción 1: un toque simple de 100 milisegundos, botón")
-            .assertExists()
-        rule.onNodeWithContentDescription("Opción 7: tres toques de 150 milisegundos, botón")
-            .assertExists()
+        rule.onNodeWithContentDescription(
+            "Opción 1: la pulsación prolongada del sistema, botón",
+        ).assertExists()
+        rule.onNodeWithContentDescription(
+            "Opción 6: una confirmación del sistema, botón",
+        ).assertExists()
+        rule.onNodeWithContentDescription(
+            "Opción 8: 150 milisegundos por el camino viejo, botón",
+        ).assertExists()
+        rule.onNodeWithContentDescription(
+            "Opción 9: el efecto que usa la app ahora, botón",
+        ).assertExists()
+        rule.onNodeWithContentDescription("Opción 10:", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun cadaOpcionReproduceSuVibracion() {
+    fun cadaOpcionPideSuConstanteDelSistema() {
         val haptics = FakeHaptics()
         start(haptics = haptics)
         rule.onNodeWithText("Más opciones").performClick()
         enLaVentana("Probar vibración").performClick()
-        rule.onNodeWithContentDescription("Opción 3: un toque simple de 300 milisegundos, botón")
-            .performScrollTo()
-            .performClick()
-        rule.onNodeWithContentDescription("Opción 5: un toque con amplitud de 150 milisegundos, botón")
-            .performScrollTo()
-            .performClick()
-        rule.onNodeWithContentDescription("Opción 7: tres toques de 150 milisegundos, botón")
-            .performScrollTo()
-            .performClick()
-        assertEquals(listOf("simple:300", "amplitud:150", "tres"), haptics.llamadas)
+        rule.onNodeWithContentDescription(
+            "Opción 1: la pulsación prolongada del sistema, botón",
+        ).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(
+            "Opción 6: una confirmación del sistema, botón",
+        ).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(
+            "Opción 9: el efecto que usa la app ahora, botón",
+        ).performScrollTo().performClick()
+        assertEquals(
+            listOf(
+                "open",
+                "open",
+                "constante:${HapticFeedbackConstants.LONG_PRESS}",
+                "constante:${HapticFeedbackConstants.CONFIRM}",
+                "constante:${HapticFeedbackConstants.LONG_PRESS}",
+            ),
+            haptics.llamadas,
+        )
+    }
+
+    @Test
+    fun laPantallaDiceSiHayLectorConExploracionTactil() {
+        start()
+        rule.onNodeWithText("Más opciones").performClick()
+        enLaVentana("Probar vibración").performClick()
+        rule.onNodeWithText(
+            "Lector con exploración táctil: desactivada. Android",
+            substring = true,
+        ).assertExists()
     }
 
     @Test
@@ -489,5 +488,59 @@ class FlowTest {
         rule.onNodeWithText("Volver").performScrollTo().performClick()
         rule.onNodeWithText("Más opciones").assertExists()
         rule.onNodeWithContentDescription("Opción 1:", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun vibraAlAbrirLaListaYNoAlEscribir() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        escribir("Uno\nDos")
+        assertEquals(emptyList<String>(), haptics.llamadas)
+        dividir()
+        rule.waitForIdle()
+        rule.onNodeWithText("2 líneas").assertExists()
+        assertEquals(listOf("open"), haptics.llamadas)
+    }
+
+    @Test
+    fun vibraAlAbrirLaPantallaDeEditarUnaLinea() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        escribir("Uno\nDos")
+        dividir()
+        rule.onNodeWithContentDescription("Línea 1: Uno").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Editar línea 1").assertExists()
+        assertEquals(listOf("open", "open"), haptics.llamadas)
+    }
+
+    @Test
+    fun vibraAlAbrirElMenuDeMasOpcionesYAlCerrarloNo() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        rule.onNodeWithText("Más opciones").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("open"), haptics.llamadas)
+        enLaVentana("Cancelar").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Más opciones").assertExists()
+        assertEquals(listOf("open"), haptics.llamadas)
+    }
+
+    @Test
+    fun vibraAlAbrirElMenuDeLaLineaYAlCambiarDeMenu() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        escribir("Uno\nDos")
+        dividir()
+        rule.onNodeWithContentDescription("Línea 1: Uno").performTouchInput { longClick() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Mover abajo").assertExists()
+        assertEquals(listOf("open", "open"), haptics.llamadas)
+        enLaVentana("Borrar").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("¿Seguro que quieres borrar la línea 1?", substring = true)
+            .assertExists()
+        assertEquals(listOf("open", "open", "open"), haptics.llamadas)
     }
 }

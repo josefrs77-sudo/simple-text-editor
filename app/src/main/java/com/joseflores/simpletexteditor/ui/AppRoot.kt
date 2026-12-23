@@ -96,8 +96,23 @@ fun AppRoot(
     fun openLine(index: Int) {
         editingIndex = index
         editSession += 1
-        haptics.openLine()
         screen = SCREEN_LINE
+    }
+
+    /**
+     * La vibración va al abrirse una ventana o un menú, no al pulsar el botón,
+     * y una sola vez por apertura: si se dispara al recomponer, sería un
+     * zumbido sin sentido.
+     */
+    var lastScreen by remember { mutableStateOf(screen) }
+    var lastDialog by remember { mutableStateOf<AppDialog?>(null) }
+    LaunchedEffect(screen, dialog) {
+        val currentDialog = dialog
+        val screenChanged = screen != lastScreen
+        val dialogOpened = currentDialog != null && currentDialog != lastDialog
+        if (screenChanged || dialogOpened) haptics.open()
+        lastScreen = screen
+        lastDialog = currentDialog
     }
 
     fun acceptLines() {
@@ -119,7 +134,6 @@ fun AppRoot(
     }
 
     fun showTooLong(count: Int) {
-        haptics.failure()
         dialog = AppDialog.Message(
             limitTitle,
             context.getString(R.string.limite_mensaje, count, Limits.TOTAL),
@@ -239,10 +253,8 @@ fun AppRoot(
                     overflow = viewModel.overflow,
                     onDivide = {
                         if (viewModel.split()) {
-                            haptics.divide()
                             screen = SCREEN_LINES
                         } else {
-                            haptics.failure()
                             dialog = AppDialog.Message(splitFailedTitle, splitFailedMessage)
                         }
                     },
@@ -261,7 +273,6 @@ fun AppRoot(
                     canUndo = viewModel.canUndo,
                     onLineClick = { index -> openLine(index) },
                     onLineLongClick = { index ->
-                        haptics.menu()
                         dialog = AppDialog.LineOptions(index)
                     },
                     onToggleLine = { index -> viewModel.toggleSelection(index) },
@@ -334,7 +345,6 @@ fun AppRoot(
                     add(
                         DialogOption(stringResource(R.string.copiar_todo)) {
                             if (tooBig) {
-                                haptics.failure()
                                 dialog = AppDialog.Message(
                                     tooLargeTitle,
                                     context.getString(R.string.demasiado_mensaje, body.length),
@@ -351,7 +361,6 @@ fun AppRoot(
                     add(
                         DialogOption(stringResource(R.string.compartir)) {
                             if (tooBig) {
-                                haptics.failure()
                                 dialog = AppDialog.Message(
                                     tooLargeTitle,
                                     context.getString(R.string.demasiado_mensaje, body.length),

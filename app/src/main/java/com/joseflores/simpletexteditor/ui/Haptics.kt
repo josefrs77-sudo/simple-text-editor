@@ -1,162 +1,129 @@
 package com.joseflores.simpletexteditor.ui
 
-import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalView
 
 /**
- * La vibración de la app: un patrón distinto en cada caso, para saber dónde
- * está uno sin depender del oído.
+ * La vibración de la app: un toque distinto en cada caso, para saber dónde está
+ * uno sin depender del oído.
  *
- * Los patrones van con amplitud alta (255) y pulsos largos, porque un pulso de
- * 60 ms no se alcanza a sentir en la mayoría de los teléfonos. Si el teléfono
- * no controla la amplitud, se usa solo la duración. Si no hay vibrador, no
- * pasa nada: cada llamada se ignora.
+ * Va por View.performHapticFeedback, el camino del sistema, y no por
+ * Vibrator.vibrate. La razón está en el código de Android: por este camino el
+ * sistema reproduce el efecto ya afinado del teléfono para esa constante
+ * (HapticFeedbackVibrationProvider), y además es el único camino que atraviesa
+ * cuando un lector de pantalla está vibrando, porque su vibración es de
+ * importancia mayor y el sistema descarta la de la app (VibratorManagerService).
+ * El camino de Vibrator.vibrate es el que nunca se sintió en su teléfono.
  */
-/** Una vibración de prueba, de la pantalla de calibración. */
-sealed interface VibrationTest {
-    /** La ruta del plugin: Vibrator.vibrate(milisegundos), a secas. */
-    data class Simple(val millis: Long) : VibrationTest
-
-    /** La ruta con createWaveform y amplitud 255. */
-    data class Amplitude(val millis: Long) : VibrationTest
-
-    /** Tres pulsos de 150 ms con 100 de silencio: el que José ya siente. */
-    data object ThreePulses : VibrationTest
-}
-
 interface Haptics {
-    /** Al pulsar Dividir: un pulso. */
-    fun divide()
-
-    /** Al abrir una línea para editarla: dos pulsos seguidos. */
-    fun openLine()
-
-    /** Cuando sale el menú de la pulsación prolongada: tres pulsos. */
-    fun menu()
-
-    /** Cuando algo falla: un pulso largo, imposible de confundir. */
-    fun failure()
+    /**
+     * Al abrirse una ventana o un menú. Es el único momento en que la app
+     * vibra: así el aviso llega cuando ya se está en la ventana nueva y no
+     * compite con el toque del lector en el mismo instante.
+     */
+    fun open()
 
     /** Reproduce una vibración de la pantalla de prueba. */
     fun play(test: VibrationTest)
 }
 
-/** Los patrones, sin Android de por medio, para poder revisarlos con pruebas. */
-object HapticPatterns {
+/** Una vibración de prueba, de la pantalla de calibración. */
+sealed interface VibrationTest {
+    /** Una constante del sistema, como LONG_PRESS o CONFIRM. */
+    data class Constant(val id: Int) : VibrationTest
 
-    /** Duración en milisegundos y amplitud (0 a 255) de cada tramo. */
-    data class Pattern(val durations: LongArray, val amplitudes: IntArray) {
-        val totalMillis: Long get() = durations.sum()
-    }
+    /** El camino viejo: Vibrator.vibrate a secas, para comparar. */
+    data object Direct : VibrationTest
+}
 
-    /** Dividir: un pulso de 150 ms. */
-    val divide = Pattern(
-        durations = longArrayOf(0, 150),
-        amplitudes = intArrayOf(0, 255),
-    )
-
-    /** Abrir una línea: dos pulsos de 150 ms, con 100 ms de silencio en medio. */
-    val openLine = Pattern(
-        durations = longArrayOf(0, 150, 100, 150),
-        amplitudes = intArrayOf(0, 255, 0, 255),
-    )
-
-    /** El menú de la pulsación prolongada: tres pulsos de 150 ms. */
-    val menu = Pattern(
-        durations = longArrayOf(0, 150, 100, 150, 100, 150),
-        amplitudes = intArrayOf(0, 255, 0, 255, 0, 255),
-    )
-
-    /** Una falla: un pulso largo de 500 ms. */
-    val failure = Pattern(
-        durations = longArrayOf(0, 500),
-        amplitudes = intArrayOf(0, 255),
-    )
+/**
+ * Qué constante del sistema usa cada momento, en un solo lugar.
+ *
+ * Es también el lugar donde se cambia si algún día la vibración deja de darse
+ * al pulsar el botón y se da al abrirse la ventana o el menú: el efecto que se
+ * siente es este, y solo cambia dónde se llama.
+ */
+object HapticMoments {
+    /**
+     * LONG_PRESS es el efecto que ya está confirmado en el teléfono de José:
+     * es el que se siente al mantener presionada una línea. Si la pantalla de
+     * prueba deja elegir otro, se cambia solo esta línea.
+     */
+    const val OPEN = HapticFeedbackConstants.LONG_PRESS
 }
 
 /** Para cuando no hay vibración disponible. */
 object SilentHaptics : Haptics {
-    override fun divide() = Unit
-    override fun openLine() = Unit
-    override fun menu() = Unit
-    override fun failure() = Unit
+    override fun open() = Unit
     override fun play(test: VibrationTest) = Unit
 }
 
-/** La vibración real del teléfono. */
-class AndroidHaptics(context: Context) : Haptics {
-
-    private val vibrator: Vibrator? = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)
-            (manager as? VibratorManager)?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
-    }.getOrNull()
-
-    private fun play(pattern: HapticPatterns.Pattern) {
-        val device = vibrator ?: return
-        runCatching {
-            if (!device.hasVibrator()) return
-            val effect = if (device.hasAmplitudeControl()) {
-                VibrationEffect.createWaveform(pattern.durations, pattern.amplitudes, -1)
-            } else {
-                VibrationEffect.createWaveform(pattern.durations, -1)
-            }
-            // Sin categoría, igual que el plugin de Jieshuo que ya funciona en
-            // el teléfono de José. Si algún día la app tiene que respetar el
-            // modo silencio o la vibración apagada, este es el único lugar
-            // donde hay que cambiar: la llamada con VibrationAttributes y la
-            // categoría USAGE_ACCESSIBILITY (o USAGE_NOTIFICATION_EVENT, que sí
-            // se calla en modo silencio).
-            device.vibrate(effect)
-        }
-    }
+/** La vibración del sistema, pedida desde la vista de la pantalla. */
+class ViewHaptics(private val view: View) : Haptics {
 
     /**
-     * La ruta del plugin de Jieshuo: vibrate(milisegundos), sin efecto y sin
-     * amplitudes. Es la que ya se probó en el teléfono de José.
+     * Las banderas: siempre se ignora el ajuste de la vista. La de ignorar el
+     * ajuste global del teléfono solo se manda en Android 12 y abajo, porque
+     * desde Android 13 el sistema la ignora para las apps normales.
      */
-    private fun simple(millis: Long) {
-        val device = vibrator ?: return
-        runCatching {
-            if (!device.hasVibrator()) return
-            @Suppress("DEPRECATION")
-            device.vibrate(millis)
+    private fun flags(): Int =
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
+            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING or
+                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+        } else {
+            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
         }
+
+    private fun perform(constant: Int) {
+        runCatching { view.performHapticFeedback(constant, flags()) }
     }
+
+    override fun open() = perform(HapticMoments.OPEN)
 
     override fun play(test: VibrationTest) {
         when (test) {
-            is VibrationTest.Simple -> simple(test.millis)
-            is VibrationTest.Amplitude -> play(
-                HapticPatterns.Pattern(
-                    durations = longArrayOf(0, test.millis),
-                    amplitudes = intArrayOf(0, 255),
-                ),
-            )
-
-            VibrationTest.ThreePulses -> menu()
+            is VibrationTest.Constant -> perform(test.id)
+            VibrationTest.Direct -> directVibrate()
         }
     }
 
-    override fun divide() = play(HapticPatterns.divide)
+    /** El camino viejo, solo para la pantalla de prueba. */
+    private fun directVibrate() {
+        runCatching {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val manager = view.context.getSystemService(
+                    android.content.Context.VIBRATOR_MANAGER_SERVICE,
+                ) as? android.os.VibratorManager
+                manager?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                view.context.getSystemService(android.content.Context.VIBRATOR_SERVICE)
+                    as? android.os.Vibrator
+            }
+            if (vibrator == null || !vibrator.hasVibrator()) return
+            vibrator.vibrate(VibrationEffect.createOneShot(150, 255))
+        }
+    }
 
-    override fun openLine() = play(HapticPatterns.openLine)
-
-    override fun menu() = play(HapticPatterns.menu)
-
-    override fun failure() = play(HapticPatterns.failure)
 }
 
-/** La vibración del teléfono, recordada entre recomposiciones. */
-@androidx.compose.runtime.Composable
+/** La vibración del teléfono, atada a la vista de la pantalla. */
+@Composable
 fun rememberAndroidHaptics(): Haptics {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    return androidx.compose.runtime.remember(context) { AndroidHaptics(context) }
+    val view = LocalView.current
+    return remember(view) { ViewHaptics(view) }
 }
+
+/** Si un lector de pantalla tiene la exploración táctil encendida. Solo para mostrar. */
+fun touchExplorationEnabled(view: View): Boolean = runCatching {
+    val manager = view.context.getSystemService(
+        android.content.Context.ACCESSIBILITY_SERVICE,
+    ) as? AccessibilityManager
+    manager?.isTouchExplorationEnabled == true
+}.getOrDefault(false)

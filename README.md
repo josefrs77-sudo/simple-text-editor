@@ -7,7 +7,7 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.9.0)
+## Qué trae esta versión (0.10.0)
 
 **Pantalla del texto completo**
 
@@ -42,20 +42,25 @@ recorrer todo el texto a oído para llegar a un pedazo.
   editarla, tres al salir el menú de la pulsación prolongada (que es cuando uno
   se queda sin saber dónde está), y un pulso de medio segundo cuando algo falla.
 
-  Va por la ruta simple de Android, la misma que usa el plugin de Jieshuo que
-  ya funciona en su teléfono: sin categoría de vibración. Es a propósito, para
-  que sea la señal que dice dónde está uno. Si algún día debe callarse en modo
-  silencio o respetar la vibración apagada, el cambio es una sola llamada (está
-  marcada en `Haptics.kt`). Si el teléfono no tiene vibrador o no controla la
-  amplitud, no pasa nada.
+  Va por el camino del sistema (`View.performHapticFeedback`), el mismo de la
+  pulsación prolongada que ya se siente: el sistema reproduce el efecto afinado
+  del teléfono y no descarta la vibración cuando el lector de pantalla está
+  vibrando con la categoría de accesibilidad, que tiene más importancia. El
+  camino viejo (`Vibrator.vibrate`) se quedó solo como comparación en la
+  pantalla de prueba.
 
 **Pantalla de probar la vibración**
 
-En **Más opciones** hay una entrada, **Probar vibración**, con siete opciones
-numeradas que se tocan para sentir cada una: cuatro con la ruta simple de Android
-(100, 200, 300 y 500 milisegundos), dos con amplitud (150 y 300) y una de tres
-pulsos, que es la que ya se siente en su teléfono. Sirve para que José elija con
-el dedo, no con la teoría.
+En **Más opciones** hay una entrada, **Probar vibración**, con opciones numeradas
+que se tocan para sentir cada una. Todas van por el camino del sistema
+(`performHapticFeedback`): la pulsación prolongada, el clic de tecla, el clic de
+contexto, el tic de reloj, el toque de teclado y, en Android 11 o más, la
+confirmación y el final de un gesto; en Android 14 o más, el interruptor que se
+enciende. La última opción es el camino viejo (`Vibrator.vibrate`), para
+comparar. Las constantes que la versión de Android del teléfono no tiene no
+aparecen, así que la lista cambia de largo según el equipo. La pantalla también
+dice si hay un lector con exploración táctil activa y qué versión de Android es,
+como diagnóstico.
 
 **Pantalla de la lista de líneas**
 

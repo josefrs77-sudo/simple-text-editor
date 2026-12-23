@@ -7,28 +7,15 @@ import com.joseflores.simpletexteditor.ui.VibrationTest
 class FakeHaptics : Haptics {
     val llamadas = mutableListOf<String>()
 
-    override fun divide() {
-        llamadas.add("divide")
-    }
-
-    override fun openLine() {
-        llamadas.add("openLine")
-    }
-
-    override fun menu() {
-        llamadas.add("menu")
-    }
-
-    override fun failure() {
-        llamadas.add("failure")
+    override fun open() {
+        llamadas.add("open")
     }
 
     override fun play(test: VibrationTest) {
         llamadas.add(
             when (test) {
-                is VibrationTest.Simple -> "simple:${test.millis}"
-                is VibrationTest.Amplitude -> "amplitud:${test.millis}"
-                VibrationTest.ThreePulses -> "tres"
+                is VibrationTest.Constant -> "constante:${test.id}"
+                VibrationTest.Direct -> "directo"
             },
         )
     }
