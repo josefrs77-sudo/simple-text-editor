@@ -7,7 +7,7 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.6.0)
+## Qué trae esta versión (0.7.0)
 
 **Pantalla del texto completo**
 
@@ -37,12 +37,17 @@ recorrer todo el texto a oído para llegar a un pedazo.
   avisa, sin que la app se cuelgue.
 - Recibe texto compartido desde otra app: al compartirle un .txt desde el
   administrador de archivos, se abre en Simple Text Editor.
-- **Vibración** distinta en cada momento, con amplitud alta para que sí se
-  sienta: un pulso al dividir, dos al abrir una línea para editarla, tres al
-  salir el menú de la pulsación prolongada (que es cuando uno se queda sin
-  saber dónde está), y un pulso largo cuando algo falla. Respeta la vibración
-  apagada en los ajustes del teléfono, y si el teléfono no tiene vibrador o no
-  controla la amplitud, no pasa nada.
+- **Vibración** distinta en cada momento, con pulsos de 150 ms y amplitud alta
+  para que sí se sienta: un pulso al dividir, dos al abrir una línea para
+  editarla, tres al salir el menú de la pulsación prolongada (que es cuando uno
+  se queda sin saber dónde está), y un pulso de medio segundo cuando algo falla.
+
+  Va por la categoría de accesibilidad de Android, que es la única que el
+  sistema no silencia: suena aunque el teléfono esté en modo silencio o con la
+  vibración general apagada. Es a propósito, porque es la señal que dice dónde
+  está uno. Si algún día debe callarse en modo silencio, el cambio es una línea
+  (`HapticSettings`). Si el teléfono no tiene vibrador o no controla la
+  amplitud, no pasa nada.
 
 **Pantalla de la lista de líneas**
 

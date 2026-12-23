@@ -80,14 +80,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.6.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.7.0 (build ${{ github.run_number }})
           body: |
             Versión con los cambios que pidió José.
 
-            - Vibración más fuerte y distinta en cada momento: un pulso al
-              dividir, dos al abrir una línea, tres al salir el menú de la
-              pulsación prolongada, y un pulso largo cuando algo falla. Con
-              amplitud alta, y respetando la vibración apagada del teléfono.
+            - Vibración que sí se siente: pulsos de 150 ms con amplitud alta,
+              un pulso al dividir, dos al abrir una línea, tres al salir el
+              menú de la pulsación prolongada, y uno largo de medio segundo
+              cuando algo falla. Va por la categoría de accesibilidad, así que
+              suena aunque el teléfono esté en silencio o con la vibración
+              general apagada.
             - Abrir archivos de Word (.docx): saca el texto del documento y lo
               deja listo para dividir. El .doc viejo no se puede abrir y la app
               lo dice con claridad.

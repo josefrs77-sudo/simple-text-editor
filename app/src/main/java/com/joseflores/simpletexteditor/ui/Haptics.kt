@@ -2,24 +2,23 @@ package com.joseflores.simpletexteditor.ui
 
 import android.content.Context
 import android.os.Build
+import androidx.annotation.RequiresApi
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.provider.Settings
 
 /**
  * La vibración de la app: un patrón distinto en cada caso, para saber dónde
  * está uno sin depender del oído.
  *
- * Los patrones van con amplitud alta (255) y duran lo suficiente para
- * sentirse: un pulso corto no se percibe en la mayoría de los teléfonos.
- * Si el teléfono no controla la amplitud, se usa solo la duración. Si no hay
- * vibrador, o la vibración está apagada en los ajustes del teléfono, no pasa
- * nada: cada llamada se ignora.
+ * Los patrones van con amplitud alta (255) y pulsos largos, porque un pulso de
+ * 60 ms no se alcanza a sentir en la mayoría de los teléfonos. Si el teléfono
+ * no controla la amplitud, se usa solo la duración. Si no hay vibrador, no
+ * pasa nada: cada llamada se ignora.
  */
 interface Haptics {
-    /** Al pulsar Dividir: un pulso corto. */
+    /** Al pulsar Dividir: un pulso. */
     fun divide()
 
     /** Al abrir una línea para editarla: dos pulsos seguidos. */
@@ -32,7 +31,7 @@ interface Haptics {
     fun failure()
 }
 
-/** Los patrones, en un solo lugar y sin Android de por medio, para poder revisarlos. */
+/** Los patrones, sin Android de por medio, para poder revisarlos con pruebas. */
 object HapticPatterns {
 
     /** Duración en milisegundos y amplitud (0 a 255) de cada tramo. */
@@ -40,27 +39,27 @@ object HapticPatterns {
         val totalMillis: Long get() = durations.sum()
     }
 
-    /** Dividir: un pulso de 60 ms. */
+    /** Dividir: un pulso de 150 ms. */
     val divide = Pattern(
-        durations = longArrayOf(0, 60),
+        durations = longArrayOf(0, 150),
         amplitudes = intArrayOf(0, 255),
     )
 
-    /** Abrir una línea: dos pulsos de 60 ms, con 80 ms de silencio en medio. */
+    /** Abrir una línea: dos pulsos de 150 ms, con 100 ms de silencio en medio. */
     val openLine = Pattern(
-        durations = longArrayOf(0, 60, 80, 60),
+        durations = longArrayOf(0, 150, 100, 150),
         amplitudes = intArrayOf(0, 255, 0, 255),
     )
 
-    /** El menú de la pulsación prolongada: tres pulsos de 70 ms. */
+    /** El menú de la pulsación prolongada: tres pulsos de 150 ms. */
     val menu = Pattern(
-        durations = longArrayOf(0, 70, 70, 70, 70, 70),
+        durations = longArrayOf(0, 150, 100, 150, 100, 150),
         amplitudes = intArrayOf(0, 255, 0, 255, 0, 255),
     )
 
-    /** Una falla: un pulso largo de 400 ms. */
+    /** Una falla: un pulso largo de 500 ms. */
     val failure = Pattern(
-        durations = longArrayOf(0, 400),
+        durations = longArrayOf(0, 500),
         amplitudes = intArrayOf(0, 255),
     )
 }
@@ -74,7 +73,7 @@ object SilentHaptics : Haptics {
 }
 
 /** La vibración real del teléfono. */
-class AndroidHaptics(private val context: Context) : Haptics {
+class AndroidHaptics(context: Context) : Haptics {
 
     private val vibrator: Vibrator? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -86,38 +85,38 @@ class AndroidHaptics(private val context: Context) : Haptics {
         }
     }.getOrNull()
 
-    /**
-     * La vibración al tocar se puede apagar en los ajustes del teléfono. Si
-     * está apagada, la app no insiste.
-     */
-    private fun touchFeedbackEnabled(): Boolean = runCatching {
-        Settings.System.getInt(
-            context.contentResolver,
-            Settings.System.HAPTIC_FEEDBACK_ENABLED,
-            1,
-        ) != 0
-    }.getOrDefault(true)
-
     private fun play(pattern: HapticPatterns.Pattern) {
         val device = vibrator ?: return
         runCatching {
             if (!device.hasVibrator()) return
-            if (!touchFeedbackEnabled()) return
             val effect = if (device.hasAmplitudeControl()) {
                 VibrationEffect.createWaveform(pattern.durations, pattern.amplitudes, -1)
             } else {
                 VibrationEffect.createWaveform(pattern.durations, -1)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val attributes = VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_TOUCH)
-                    .build()
-                device.vibrate(effect, attributes)
+                device.vibrate(effect, attributes())
             } else {
+                // En Android 12 y anteriores no hay forma de pedir la categoría:
+                // la vibración suena con la intensidad de multimedia.
                 device.vibrate(effect)
             }
         }
     }
+
+    /**
+     * La categoría con la que se pide la vibración. Es el único lugar donde se
+     * decide si la app respeta los ajustes del teléfono.
+     *
+     * USAGE_ACCESSIBILITY es la única categoría que Android no silencia: suena
+     * aunque el teléfono esté en modo silencio o con la vibración general
+     * apagada. Es a propósito, porque es la señal que le dice a José dónde
+     * está. Si algún día debe callarse en modo silencio, aquí se cambia por
+     * USAGE_NOTIFICATION_EVENT y nada más.
+     */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun attributes(): VibrationAttributes =
+        VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ACCESSIBILITY)
 
     override fun divide() = play(HapticPatterns.divide)
 
