@@ -7,7 +7,7 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.8.0)
+## Qué trae esta versión (0.9.0)
 
 **Pantalla del texto completo**
 
@@ -48,6 +48,14 @@ recorrer todo el texto a oído para llegar a un pedazo.
   silencio o respetar la vibración apagada, el cambio es una sola llamada (está
   marcada en `Haptics.kt`). Si el teléfono no tiene vibrador o no controla la
   amplitud, no pasa nada.
+
+**Pantalla de probar la vibración**
+
+En **Más opciones** hay una entrada, **Probar vibración**, con siete opciones
+numeradas que se tocan para sentir cada una: cuatro con la ruta simple de Android
+(100, 200, 300 y 500 milisegundos), dos con amplitud (150 y 300) y una de tres
+pulsos, que es la que ya se siente en su teléfono. Sirve para que José elija con
+el dedo, no con la teoría.
 
 **Pantalla de la lista de líneas**
 

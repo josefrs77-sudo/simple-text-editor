@@ -34,6 +34,7 @@ import com.joseflores.simpletexteditor.model.PdfWriter
 private const val SCREEN_TEXT = 0
 private const val SCREEN_LINES = 1
 private const val SCREEN_LINE = 2
+private const val SCREEN_VIBRATION = 3
 
 private const val DOCX_MIME =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -208,6 +209,7 @@ fun AppRoot(
     BackHandler(enabled = screen != SCREEN_TEXT || viewModel.selection != null) {
         when {
             viewModel.selection != null -> viewModel.clearSelection()
+            screen == SCREEN_VIBRATION -> screen = SCREEN_TEXT
             screen == SCREEN_LINES -> cancelLines()
             else -> {
                 val index = editingIndex.coerceIn(0, (viewModel.lines.lastIndex).coerceAtLeast(0))
@@ -282,6 +284,11 @@ fun AppRoot(
                     onEndSelection = { viewModel.clearSelection() },
                     onAccept = { acceptLines() },
                     onCancel = { cancelLines() },
+                )
+
+                SCREEN_VIBRATION -> VibrationTestScreen(
+                    onPlay = { test -> haptics.play(test) },
+                    onBack = { screen = SCREEN_TEXT },
                 )
 
                 else -> {
@@ -383,6 +390,12 @@ fun AppRoot(
                         },
                     )
                 }
+                add(
+                    DialogOption(stringResource(R.string.probar_vibracion)) {
+                        dialog = null
+                        screen = SCREEN_VIBRATION
+                    },
+                )
                 add(DialogOption(cancelLabel) { dialog = null })
             },
             onDismiss = { dialog = null },

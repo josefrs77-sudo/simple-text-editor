@@ -74,6 +74,17 @@
     <string name="demasiado_titulo">Demasiado para copiar o compartir</string>
     <string name="demasiado_mensaje">El texto tiene %1$d caracteres y pasarlo así de una vez puede fallar en Android. Guárdalo como archivo (txt, Word o PDF) y compártelo desde ahí.</string>
     <string name="empezar_de_nuevo">Empezar de nuevo</string>
+    <string name="probar_vibracion">Probar vibración</string>
+    <string name="probar_vibracion_pista">Toca cada opción para sentirla. La opción 7 es la que ya se siente.</string>
+    <string name="vibracion_opcion">Opción %1$d: %2$s, botón</string>
+    <string name="vibracion_1">un toque simple de 100 milisegundos</string>
+    <string name="vibracion_2">un toque simple de 200 milisegundos</string>
+    <string name="vibracion_3">un toque simple de 300 milisegundos</string>
+    <string name="vibracion_4">un toque simple de 500 milisegundos</string>
+    <string name="vibracion_5">un toque con amplitud de 150 milisegundos</string>
+    <string name="vibracion_6">un toque con amplitud de 300 milisegundos</string>
+    <string name="vibracion_7">tres toques de 150 milisegundos</string>
+    <string name="volver">Volver</string>
     <string name="borrar_todo_titulo">Borrar todo</string>
     <string name="borrar_todo_mensaje">¿Borrar todo el texto y las líneas? Se puede deshacer.</string>
     <string name="doc_viejo_titulo">No se puede abrir el .doc</string>

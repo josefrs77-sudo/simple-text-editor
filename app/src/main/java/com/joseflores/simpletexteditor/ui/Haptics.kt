@@ -15,6 +15,18 @@ import android.os.VibratorManager
  * no controla la amplitud, se usa solo la duración. Si no hay vibrador, no
  * pasa nada: cada llamada se ignora.
  */
+/** Una vibración de prueba, de la pantalla de calibración. */
+sealed interface VibrationTest {
+    /** La ruta del plugin: Vibrator.vibrate(milisegundos), a secas. */
+    data class Simple(val millis: Long) : VibrationTest
+
+    /** La ruta con createWaveform y amplitud 255. */
+    data class Amplitude(val millis: Long) : VibrationTest
+
+    /** Tres pulsos de 150 ms con 100 de silencio: el que José ya siente. */
+    data object ThreePulses : VibrationTest
+}
+
 interface Haptics {
     /** Al pulsar Dividir: un pulso. */
     fun divide()
@@ -27,6 +39,9 @@ interface Haptics {
 
     /** Cuando algo falla: un pulso largo, imposible de confundir. */
     fun failure()
+
+    /** Reproduce una vibración de la pantalla de prueba. */
+    fun play(test: VibrationTest)
 }
 
 /** Los patrones, sin Android de por medio, para poder revisarlos con pruebas. */
@@ -68,6 +83,7 @@ object SilentHaptics : Haptics {
     override fun openLine() = Unit
     override fun menu() = Unit
     override fun failure() = Unit
+    override fun play(test: VibrationTest) = Unit
 }
 
 /** La vibración real del teléfono. */
@@ -99,6 +115,33 @@ class AndroidHaptics(context: Context) : Haptics {
             // categoría USAGE_ACCESSIBILITY (o USAGE_NOTIFICATION_EVENT, que sí
             // se calla en modo silencio).
             device.vibrate(effect)
+        }
+    }
+
+    /**
+     * La ruta del plugin de Jieshuo: vibrate(milisegundos), sin efecto y sin
+     * amplitudes. Es la que ya se probó en el teléfono de José.
+     */
+    private fun simple(millis: Long) {
+        val device = vibrator ?: return
+        runCatching {
+            if (!device.hasVibrator()) return
+            @Suppress("DEPRECATION")
+            device.vibrate(millis)
+        }
+    }
+
+    override fun play(test: VibrationTest) {
+        when (test) {
+            is VibrationTest.Simple -> simple(test.millis)
+            is VibrationTest.Amplitude -> play(
+                HapticPatterns.Pattern(
+                    durations = longArrayOf(0, test.millis),
+                    amplitudes = intArrayOf(0, 255),
+                ),
+            )
+
+            VibrationTest.ThreePulses -> menu()
         }
     }
 

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import org.junit.Assert.assertEquals
@@ -446,5 +447,47 @@ class FlowTest {
         enLaVentana("Eliminar").performClick()
         rule.onNodeWithText("Palabras: 0, caracteres: 0, líneas: 0").assertExists()
         assertTrue(viewModel.lines.isEmpty())
+    }
+
+    @Test
+    fun laPantallaDeProbarVibracionTieneSieteOpcionesNumeradas() {
+        start()
+        rule.onNodeWithText("Más opciones").performClick()
+        enLaVentana("Probar vibración").performClick()
+        for (numero in 1..7) {
+            rule.onNodeWithContentDescription("Opción $numero:", substring = true).assertExists()
+        }
+        rule.onNodeWithContentDescription("Opción 1: un toque simple de 100 milisegundos, botón")
+            .assertExists()
+        rule.onNodeWithContentDescription("Opción 7: tres toques de 150 milisegundos, botón")
+            .assertExists()
+    }
+
+    @Test
+    fun cadaOpcionReproduceSuVibracion() {
+        val haptics = FakeHaptics()
+        start(haptics = haptics)
+        rule.onNodeWithText("Más opciones").performClick()
+        enLaVentana("Probar vibración").performClick()
+        rule.onNodeWithContentDescription("Opción 3: un toque simple de 300 milisegundos, botón")
+            .performScrollTo()
+            .performClick()
+        rule.onNodeWithContentDescription("Opción 5: un toque con amplitud de 150 milisegundos, botón")
+            .performScrollTo()
+            .performClick()
+        rule.onNodeWithContentDescription("Opción 7: tres toques de 150 milisegundos, botón")
+            .performScrollTo()
+            .performClick()
+        assertEquals(listOf("simple:300", "amplitud:150", "tres"), haptics.llamadas)
+    }
+
+    @Test
+    fun volverRegresaAlTexto() {
+        start()
+        rule.onNodeWithText("Más opciones").performClick()
+        enLaVentana("Probar vibración").performClick()
+        rule.onNodeWithText("Volver").performScrollTo().performClick()
+        rule.onNodeWithText("Más opciones").assertExists()
+        rule.onNodeWithContentDescription("Opción 1:", substring = true).assertDoesNotExist()
     }
 }

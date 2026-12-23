@@ -80,10 +80,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Simple Text Editor 0.8.0 (build ${{ github.run_number }})
+          name: Simple Text Editor 0.9.0 (build ${{ github.run_number }})
           body: |
             Versión con los cambios que pidió José.
 
+            - Pantalla "Probar vibración", en Más opciones: siete opciones
+              numeradas para que José diga cuál vibración sí se siente en su
+              teléfono. Es para calibrar; cuando elija, se queda esa.
             - Vibración que sí se siente: pulsos de 150 ms con amplitud alta,
               un pulso al dividir, dos al abrir una línea, tres al salir el
               menú de la pulsación prolongada, y uno largo de medio segundo
