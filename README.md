@@ -7,7 +7,7 @@ La idea es simple: pegas o escribes un texto completo, lo divides en líneas (o 
 oraciones, o en párrafos) y trabajas cada parte por separado, sin tener que
 recorrer todo el texto a oído para llegar a un pedazo.
 
-## Qué trae esta versión (0.5.0)
+## Qué trae esta versión (0.6.0)
 
 **Pantalla del texto completo**
 
@@ -22,7 +22,8 @@ recorrer todo el texto a oído para llegar a un pedazo.
   - Compartir manda el texto a otra app.
   - Guardar como guarda en texto (.txt), en Word (.docx) o en PDF (.pdf),
     eligiendo carpeta.
-  - Abrir archivo abre un archivo de texto del teléfono.
+  - Abrir archivo abre un archivo de texto del teléfono o un documento de Word
+    (.docx). El .doc viejo no se puede abrir: la app lo dice y pide convertirlo.
 - Al abrir un archivo se detecta la codificación (UTF-8, UTF-16 o Windows), para
   que los acentos se lean bien y no salgan como signos raros.
 - Contadores en vivo de palabras, caracteres y líneas.
@@ -36,10 +37,12 @@ recorrer todo el texto a oído para llegar a un pedazo.
   avisa, sin que la app se cuelgue.
 - Recibe texto compartido desde otra app: al compartirle un .txt desde el
   administrador de archivos, se abre en Simple Text Editor.
-- **Vibración** corta y distinta en cada momento: al dividir, al abrir una línea
-  para editarla, y al salir el menú de la pulsación prolongada (que es cuando
-  uno se queda sin saber dónde está). Cuando algo falla, tres toques largos.
-  Si el teléfono no tiene vibrador, no pasa nada.
+- **Vibración** distinta en cada momento, con amplitud alta para que sí se
+  sienta: un pulso al dividir, dos al abrir una línea para editarla, tres al
+  salir el menú de la pulsación prolongada (que es cuando uno se queda sin
+  saber dónde está), y un pulso largo cuando algo falla. Respeta la vibración
+  apagada en los ajustes del teléfono, y si el teléfono no tiene vibrador o no
+  controla la amplitud, no pasa nada.
 
 **Pantalla de la lista de líneas**
 
@@ -98,6 +101,20 @@ El punto entre números no divide nunca: "555.1234" y "3.5" quedan enteros, y
 
 Al volver al texto completo, las líneas se juntan otra vez con el separador del
 modo que se usó: salto de línea, espacio o línea en blanco.
+
+## Los archivos de Word
+
+Los .docx se abren con lo que ya trae Android: un .docx es un ZIP con XML
+adentro, y de ahí se saca el texto de `word/document.xml`. Cada párrafo queda
+como una línea, las tabulaciones y los saltos de adentro se respetan, y los
+acentos llegan bien. Se lee solo el cuerpo del documento: encabezados, pies y
+comentarios quedan fuera. Lo que se descomprime tiene un tope de 8 MB para no
+caer en un archivo tramposo, y el texto que sale pasa por la misma regla de los
+50,000 caracteres.
+
+El .doc viejo de Word es un formato binario distinto: no se abre. Si se elige
+uno, la app lo dice y pide abrirlo en Word o en Drive y guardarlo como .docx o
+como texto.
 
 ## El PDF
 

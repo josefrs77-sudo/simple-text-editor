@@ -26,9 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.joseflores.simpletexteditor.R
 import com.joseflores.simpletexteditor.model.DocxWriter
+import com.joseflores.simpletexteditor.model.DocumentRead
+import com.joseflores.simpletexteditor.model.DocumentReader
 import com.joseflores.simpletexteditor.model.Limits
 import com.joseflores.simpletexteditor.model.PdfWriter
-import com.joseflores.simpletexteditor.model.TextDecoder
 
 private const val SCREEN_TEXT = 0
 private const val SCREEN_LINES = 1
@@ -38,6 +39,11 @@ private const val DOCX_MIME =
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 private const val PDF_MIME = "application/pdf"
+
+private const val DOC_MIME = "application/msword"
+
+/** Lo más que se lee de un archivo, para no quedarse sin memoria. */
+private const val MAX_FILE_BYTES = 9 * 1024 * 1024
 
 private sealed interface AppDialog {
     data class Message(val title: String, val message: String) : AppDialog
@@ -76,6 +82,10 @@ fun AppRoot(
     val deleteAllMessage = stringResource(R.string.borrar_todo_mensaje)
     val startOverLabel = stringResource(R.string.empezar_de_nuevo)
     val openFailedTitle = stringResource(R.string.error_abrir_titulo)
+    val docOldTitle = stringResource(R.string.doc_viejo_titulo)
+    val docOldMessage = stringResource(R.string.doc_viejo_mensaje)
+    val bigFileTitle = stringResource(R.string.archivo_grande_titulo)
+    val bigFileMessage = stringResource(R.string.archivo_grande_mensaje)
     val openFailedMessage = stringResource(R.string.error_abrir_mensaje)
     val saveFailedTitle = stringResource(R.string.error_guardar_titulo)
     val saveFailedMessage = stringResource(R.string.error_guardar_mensaje)
@@ -148,11 +158,20 @@ fun AppRoot(
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri != null) {
-            val content = readText(context, uri)
-            if (content == null) {
-                dialog = AppDialog.Message(openFailedTitle, openFailedMessage)
-            } else {
-                receive(content)
+            val bytes = readBytes(context, uri)
+            when {
+                bytes == null ->
+                    dialog = AppDialog.Message(openFailedTitle, openFailedMessage)
+
+                bytes.size > MAX_FILE_BYTES ->
+                    dialog = AppDialog.Message(bigFileTitle, bigFileMessage)
+
+                else -> when (val read = DocumentReader.read(bytes)) {
+                    is DocumentRead.Text -> receive(read.value)
+                    DocumentRead.DocOld -> dialog = AppDialog.Message(docOldTitle, docOldMessage)
+                    DocumentRead.Unreadable ->
+                        dialog = AppDialog.Message(openFailedTitle, openFailedMessage)
+                }
             }
         }
     }
@@ -354,7 +373,7 @@ fun AppRoot(
                 add(
                     DialogOption(stringResource(R.string.abrir_archivo)) {
                         dialog = null
-                        openLauncher.launch(arrayOf("text/plain"))
+                        openLauncher.launch(arrayOf("text/plain", DOCX_MIME, DOC_MIME))
                     },
                 )
                 if (viewModel.overflow != null) {
@@ -463,10 +482,8 @@ fun AppRoot(
     }
 }
 
-private fun readText(context: Context, uri: Uri): String? = runCatching {
-    context.contentResolver.openInputStream(uri)?.use { stream ->
-        TextDecoder.decode(stream.readBytes())
-    }
+private fun readBytes(context: Context, uri: Uri): ByteArray? = runCatching {
+    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
 }.getOrNull()
 
 private fun writeBytes(context: Context, uri: Uri, bytes: ByteArray): Boolean = runCatching {

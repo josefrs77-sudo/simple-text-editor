@@ -76,6 +76,10 @@
     <string name="empezar_de_nuevo">Empezar de nuevo</string>
     <string name="borrar_todo_titulo">Borrar todo</string>
     <string name="borrar_todo_mensaje">¿Borrar todo el texto y las líneas? Se puede deshacer.</string>
+    <string name="doc_viejo_titulo">No se puede abrir el .doc</string>
+    <string name="doc_viejo_mensaje">El .doc viejo de Word es otro formato y la app no lo puede leer. Ábrelo en Word o en Drive, guárdalo como .docx o como texto, y luego ábrelo aquí.</string>
+    <string name="archivo_grande_titulo">Archivo demasiado grande</string>
+    <string name="archivo_grande_mensaje">El archivo pasa de 9 MB. Ábrelo en una computadora, recórtalo y vuelve a intentarlo.</string>
     <string name="error_abrir_titulo">No se pudo abrir</string>
     <string name="error_abrir_mensaje">No se pudo leer el archivo. Revisa que sea un archivo de texto y que esté en una carpeta a la que la app tenga acceso.</string>
     <string name="error_guardar_titulo">No se pudo guardar</string>

@@ -31,8 +31,9 @@ object SharedTextReader {
     }.getOrNull()
 
     private fun readUri(context: Context, uri: Uri): String? = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { stream ->
-            TextDecoder.decode(stream.readBytes())
-        }
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: return null
+        val read = DocumentReader.read(bytes)
+        if (read is DocumentRead.Text) read.value else null
     }.getOrNull()
 }
